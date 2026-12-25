@@ -44,6 +44,11 @@ const built = path.join(ROOT, 'dist', 'site', 'index.html')
 const entry = fs.existsSync(built)
   ? fs.readFileSync(built, 'utf8').match(/\/assets\/[^"']+\.js/)?.[0]
   : null
+// 배포 직후에는 CDN이 옛 화면을 잠깐 더 줄 수 있어 1분까지 기다림
+for (let i = 0; entry && html['/'] && !html['/'].includes(entry) && i < 12; i++) {
+  await new Promise((r) => setTimeout(r, 5000))
+  html['/'] = await get(base + '/')
+}
 if (!entry) problems.push('dist/site/index.html 에서 빌드 JS를 못 찾음. npm run build 후 실행')
 else if (html['/'] && !html['/'].includes(entry))
   problems.push(
