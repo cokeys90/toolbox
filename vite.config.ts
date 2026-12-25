@@ -33,11 +33,28 @@ export default defineConfig({
     tailwindcss(),
     {
       name: 'site-config-html',
-      transformIndexHtml: (html) =>
-        html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => {
+      transformIndexHtml(html, ctx) {
+        const out = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => {
           if (!(k in htmlVars)) throw new Error(`web/ HTML에 모르는 자리표시자 ${m}`)
           return htmlVars[k]
-        }),
+        })
+        // 링크를 공유했을 때 뜨는 미리보기. 페이지의 <title>·description을 그대로 씀
+        const title = out.match(/<title>([^<]*)</)?.[1] ?? ''
+        const description = out.match(/name="description"\s+content="([^"]*)"/)?.[1] ?? ''
+        const base = `https://${config.domain}`
+        const og = {
+          type: 'website',
+          site_name: htmlVars.SITE_TITLE,
+          title,
+          description,
+          url: base + ctx.path.replace(/index\.html$/, ''),
+          image: `${base}/og.png`,
+        }
+        const tags = Object.entries(og).map(
+          ([k, v]) => `<meta property="og:${k}" content="${v}" />`,
+        )
+        return out.replace('</head>', `${tags.join('\n    ')}\n  </head>`)
+      },
     },
   ],
   build: {
