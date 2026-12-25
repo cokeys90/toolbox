@@ -15,6 +15,8 @@ const empty = '<div id="root"></div>'
 // vite.config.ts 를 그대로 쓰는 개발 서버를 포트 없이 띄워 TSX를 불러옴
 const vite = await createServer({
   configFile: path.join(ROOT, 'vite.config.ts'),
+  // 켜 둔 npm run dev 와 캐시를 같이 쓰면 빌드할 때 지워져 개발 화면이 빈 채로 나옴
+  cacheDir: path.join(ROOT, 'node_modules', '.vite-prerender'),
   server: { middlewareMode: true, hmr: false },
   appType: 'custom',
   logLevel: 'error',
