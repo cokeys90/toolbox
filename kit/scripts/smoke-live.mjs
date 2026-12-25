@@ -2,7 +2,7 @@
 /*
  * 배포 직후 운영 사이트 확인 (live 워크플로 마지막 단계)
  *   node kit/scripts/smoke-live.mjs [기준 주소]   기본값 https://<release.config.json domain>
- * - 허브와 확장마다 소개·방침·도움말 페이지가 200으로 열리는지
+ * - 허브, 웹 도구, 확장마다 소개·방침·도움말 페이지가 200으로 열리는지
  * - 운영 허브 HTML이 방금 빌드한 JS(dist/site/index.html 의 해시 파일)를 가리키는지 = 배포가 반영됐는지
  */
 import fs from 'node:fs'
@@ -14,6 +14,7 @@ const base = (process.argv[2] || `https://${cfg.domain}`).replace(/\/$/, '')
 const pages = ['/']
 for (const id of Object.keys(cfg.extensions || {}))
   pages.push(`/${id}/`, `/${id}/privacy.html`, `/${id}/support.html`)
+for (const [id, t] of Object.entries(cfg.tools || {})) if (!t.url) pages.push(`/${id}/`)
 
 async function get(url) {
   // CDN 반영이 몇 초 늦을 수 있어 3번까지 다시 시도

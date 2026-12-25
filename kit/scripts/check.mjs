@@ -3,12 +3,13 @@
  * CI와 커밋 전에 쓰는 점검 (npm run check)
  * - 모든 JS 파일 문법 검사
  * - 확장 프로그램 manifest 기본 규칙 (MV3, 설명 132자, 아이콘, 원격 코드·인라인 스크립트 없음)
+ * - 도구 id와 확장 id 중복 (같은 /<id>/ 주소를 씀)
  * 파일을 고치지 않는다. 문제가 있으면 종료 코드 1.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { ROOT, readJSON, listFiles } from './lib.mjs'
+import { ROOT, readJSON, loadConfig, listFiles } from './lib.mjs'
 
 const problems = []
 
@@ -53,6 +54,12 @@ for (const id of fs.readdirSync(extRoot)) {
       problems.push(`${id}/${f}: 인라인 스크립트`)
   }
 }
+
+// 3. id 중복
+const cfg = loadConfig()
+for (const id of Object.keys(cfg.tools || {}))
+  if (id in (cfg.extensions || {}))
+    problems.push(`release.config.json: 도구와 확장의 id가 겹침 "${id}"`)
 
 if (problems.length) {
   problems.forEach((p) => console.error('✗ ' + p))

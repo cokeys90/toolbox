@@ -49,6 +49,7 @@ const warns = []
 if (m.manifest_version !== 3) problems.push('manifest_version이 3이 아닙니다.')
 if (!m.name) problems.push('name이 없습니다.')
 if (!m.description) problems.push('description(스토어 요약)이 없습니다.')
+else if (/\bTODO\b/.test(m.description)) problems.push('description에 TODO 문구가 남아 있습니다.')
 else if ([...m.description].length > 132)
   problems.push(`description이 132자를 넘습니다 (${[...m.description].length}자).`)
 if (!/^\d+(\.\d+){0,3}$/.test(m.version)) problems.push(`version 형식이 잘못됐습니다: ${m.version}`)
@@ -73,6 +74,7 @@ const files = listFiles(dir).filter((f) => !/^(README\.md|.*\.map)$/i.test(f))
 for (const f of files) {
   if (!/\.(js|mjs|html)$/i.test(f)) continue
   const s = fs.readFileSync(path.join(dir, f), 'utf8')
+  if (/\.html$/i.test(f) && /\bTODO\b/.test(s)) problems.push(`${f}: TODO 문구가 남아 있습니다.`)
   if (/<script[^>]+src=["']https?:/i.test(s))
     problems.push(`${f}: 외부 스크립트를 불러옵니다 (원격 코드 금지).`)
   if (/\beval\s*\(|new Function\s*\(/.test(s))
