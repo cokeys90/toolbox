@@ -9,9 +9,9 @@
 
 - [ ] [subs-organizer] 배포 탭 공개 범위 확인 → 상세 1
 - [ ] [subs-organizer] (선택) 테스트 안내 입력. 심사 중이라 막히면 건너뜀 → 상세 2
-- [ ] [저장소] 배포 액션 버전을 커밋 SHA로 고정 → `PUBLIC-REVIEW.md` 1번
-- [ ] [저장소] `.gitignore`에 `service-account*.json` 추가 → `PUBLIC-REVIEW.md` 3번
-- [ ] [저장소] GitHub Secret scanning·Push protection·브랜치 보호 설정 → `PUBLIC-REVIEW.md` 4번
+- [ ] [저장소] 배포 액션 버전을 커밋 SHA로 고정
+- [ ] [저장소] `.gitignore`에 `service-account*.json` 추가
+- [ ] [저장소] GitHub Secret scanning·Push protection·브랜치 보호 설정
 
 ## 기다리는 일
 
@@ -29,7 +29,7 @@
 
 - [ ] [저장소] Firebase CLI 업데이트: `npm install -g firebase-tools`
 - [ ] [subs-organizer] (선택) 대시보드에서 util.cokeys90.dev 도메인 소유 확인 → 등록정보 "공식 URL" 지정
-- [ ] [poe2-search] `/poe2` 로 옮기기 (CLAUDE.md "웹 도구 옮겨 오기" 참고)
+- [ ] [poe2] 검색기를 `web/poe2/` 에 새로 만들기 (CLAUDE.md "PoE2 검색기 새로 만들기" 참고)
 
 ---
 

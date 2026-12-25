@@ -19,12 +19,12 @@
 ```
 web/                    React 페이지 (Vite + Tailwind + TypeScript) → dist/site/
   index.html            허브 (도구·확장 카드는 release.config.json에서 읽음)
-  <id>/                 확장별 소개 페이지
+  <id>/                 웹 도구 화면, 확장 소개 페이지
   src/                  공통 레이아웃·컴포넌트·스타일
 site/                   정적 페이지와 이미지 (빌드 때 그대로 복사)
   404.html, assets/     공통 404, 정적 페이지 스타일
   <id>/                 확장별 개인정보처리방침·지원 페이지, 아이콘·스크린샷
-tools/<id>/             웹 도구 (예정) → dist/site/<id>/ 로 빌드
+tools/<id>/             web/ 과 다른 기술이 필요한 웹 도구만 (지금은 비어 있음)
 extensions/<id>/        Chrome 확장 소스 (MV3, 빌드 없이 그대로 로드 가능)
 store/<id>/             확장 스토어 등록 문구, 스크린샷, 프로모 이미지
 kit/
@@ -40,11 +40,12 @@ release.config.json     사이트 제목, 개발자 정보, 도구·확장 목�
 | `util.cokeys90.dev/<도구 id>/` | 웹 도구 본체                              |
 | `util.cokeys90.dev/<확장 id>/` | 확장 소개, `privacy.html`, `support.html` |
 
-웹 도구는 지금은 각자 따로 배포된 곳(예: poe2.cokeys90.dev)을 허브 카드로 연결만 하고, 하나씩 `tools/<id>/` 로 옮겨 올 예정입니다.
+PoE2 검색기는 지금은 따로 배포된 poe2.cokeys90.dev를 허브 카드로 연결만 하고, `web/poe2/` 에 새로 만들 예정입니다.
 
 ## 명령어
 
 ```bash
+nvm use                             # Node 26 (.nvmrc)
 npm install                         # 처음 한 번
 npm run dev                         # 개발 서버 (React 페이지 + site/ 정적 파일)
 npm run check                       # JS 문법 + manifest 규칙 + 타입체크 + ESLint

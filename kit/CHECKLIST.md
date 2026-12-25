@@ -36,6 +36,7 @@
       (스토어 정책: 브라우저 안에서만 처리하는 정보도 공개 대상이고, 사용자 정보를 다루면 방침 페이지가 필수)
 - [ ] `support.html`: 사용법, 자주 묻는 질문, 문의
 - [ ] `screenshot-1.png`, `icon.png` 넣기
+- [ ] 허브 카드: `release.config.json` 에 `summary`, `category`, `cover` 채우기 (`cover` 이미지 규칙은 `CLAUDE.md` "사이트")
 - [ ] `npm run build` 로 미리 확인 → main에 push → https://util.cokeys90.dev/<폴더>/ 가 열리는지 확인
 
 ## 4. 스토어 등록 자료 (`store/<폴더>/`)
