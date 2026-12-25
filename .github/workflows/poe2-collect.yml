@@ -1,0 +1,34 @@
+name: Collect PoE2 prices
+
+on:
+  schedule:
+    # 정시는 GitHub 예약이 몰려 늦거나 빠지기 쉬워 피함
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      from:
+        description: '처음 한 번만: 채우기 시작할 시각 (예: 2026-12-12T00:00Z)'
+        required: false
+
+permissions:
+  contents: read
+
+# 겹쳐 돌면 같은 시간을 두 번 받으므로 하나씩
+concurrency: poe2-collect
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+
+      - name: Collect
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UTIL_COKEYS90_DEV }}
+          FROM: ${{ inputs.from }}
+        run: node kit/poe2/collect.mjs ${FROM:+--from "$FROM"}

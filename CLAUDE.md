@@ -48,7 +48,8 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 
 - `npm run dev` — 개발 서버 (`web/` React 페이지 + `site/` 정적 파일)
 - `npm run check` — JS 문법 + manifest 규칙 + `tsc -p web` + `eslint .`
-- `npm run verify` — check + `build:strict` + `verify-dist.mjs`(필수 페이지·자리표시자·CSP 위반·깨진 참조). push 전과 CI에서 이것 하나로 판정
+- `npm test` — `kit/**/*.test.mjs` (`node --test`)
+- `npm run verify` — check + test + `build:strict` + `verify-dist.mjs`(필수 페이지·자리표시자·CSP 위반·깨진 참조). push 전과 CI에서 이것 하나로 판정
 - 린트·포맷: ESLint(flat config, `web/`·`vite.config.ts` 대상) + Prettier. 커밋 때 lint-staged가 `eslint --fix`·`prettier --write` 실행
 - TypeScript는 6.0에 둔다. 7(네이티브)은 typescript-eslint가 아직 지원하지 않음 (peer `<6.1`)
 - `npm run build` — `vite build`(web/ + site/ 복사) 후 `build-site.mjs`가 정적 페이지 자리표시자를 채움 → `dist/site/`. `--strict` 는 예시 값이 남아 있으면 실패 (live 배포에서 사용)
@@ -85,12 +86,17 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 - 캐시: `/assets/*-*.(js|css)` (Vite 해시 파일)는 1년 `immutable`. 그래서 `site/assets/` 의 해시 없는 파일 이름에 `-` 를 넣지 않는다 (바꿔도 1년 동안 옛 파일이 쓰임)
 - 캐시: Firebase headers는 요청 경로로 매칭한다. `**/*.html` 만으로는 `/`, `/<id>/` 요청에 안 걸리므로 `firebase.json` 에 디렉터리 경로 규칙을 따로 둔다
 
-## PoE2 검색기 새로 만들기 (예정)
+## PoE2 도구 (`web/poe2/`, 만드는 중)
 
-- 위치는 `web/poe2/` (`/poe2/`). 기존 poe2-search 저장소를 옮기지 않고 새로 만든다. 지금은 `release.config.json` 의 `tools.poe2.url` 로 기존 사이트(poe2.cokeys90.dev)를 연결만 해 둔 상태
-- 다국어, 거래소 연결, 방문 분석은 넣지 않는다. 그래서 사이트 전체 CSP(`'self'`)를 그대로 쓴다
-- 다 만들면: `tools.poe2.url` 을 지우고(카드가 `/poe2/` 를 가리킴), poe2.cokeys90.dev 를 어떻게 할지(301 리다이렉트 또는 유지) 정한다
-- 주의: localStorage는 출처(도메인)별이라 기존 즐겨찾기가 안 따라온다. 같은 도메인을 여러 도구가 쓰므로 저장 키에 도구 id 접두어를 붙인다 (`poe2:`)
+- 기능: 스팀 접속자 수, 화폐 시세 검색, 대표 화폐 추이, 가장 싼 교환 경로 추천. 기존 poe2-search 저장소와 poe2.cokeys90.dev는 참고하지 않는다. 화면이 완성되면 `release.config.json` 의 `tools.poe2` 에서 `url` 을 지우고 이름·요약을 바꾼다
+- 흐름: GitHub 예약 작업(`poe2-collect.yml`, 20분마다) → `kit/poe2/collect.mjs` → Firestore → 화면은 Firestore만 읽는다. 브라우저에서 GGG·스팀을 직접 부르지 않는다 (CORS 불가, 호출 수도 늘어남)
+- 시세 출처는 GGG 공식 Currency Exchange API(1시간 묶음, 진행 중인 시간은 없음). 화면에 기준 시각과 "GGG와 무관한 제품" 문구를 반드시 표시한다
+- 저장 위치: `poe2/current`(최신 시세 `market`, 접속자, 수집 상태 `state`), `poe2/current/seasons/<시즌>`(추이 `trend`). `market`·`trend`·`state` 는 JSON 문자열이라 읽기 1번으로 끝난다. 형식은 `digest.mjs` 의 `buildMarket`·`emptyTrend`
+- 시즌: 처음 보는 정식 리그의 거래 시장이 100개를 넘으면 새 시즌 문서를 시작하고 이전 시즌은 그대로 둔다. 리그 이름이 같은데 경제만 초기화되면 `SEASON_SPLITS` 에 시각을 넣는다
+- 규칙은 `firestore.rules` 가 원본이지만 자동 배포되지 않는다. 고치면 Firebase 콘솔에 직접 게시한다
+- 시험: `npm test`, 키 없이 실제 데이터로 돌리기 `node kit/poe2/collect.mjs --dry <저장소 밖 폴더> --from 2026-12-12T00:00Z`
+- GitHub는 60일간 활동이 없는 저장소의 예약 작업을 끈다. 다시 켜면 밀린 시간을 이어서 채운다
+- 저장 키(localStorage)에는 `poe2:` 접두어를 붙인다
 
 ## 확장 프로그램 (`extensions/<id>/`)
 

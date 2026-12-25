@@ -1,0 +1,10 @@
+// 누구나 읽기, 쓰기는 서비스 계정(수집기)만. 고치면 Firebase 콘솔의 규칙 탭에도 직접 게시해야 함
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /poe2/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

@@ -7,6 +7,8 @@
 
 ## 지금 할 일
 
+- [ ] [poe2] `web/poe2/` 화면 만들기: 접속자 수, 화폐 검색, 추이
+- [ ] [poe2] 게임에서 실제 비율을 확인하고 교환 추천 기준 정하기
 - [ ] [subs-organizer] 스토어 등록 정보의 홈페이지·지원·개인정보처리방침 주소와 상세 설명을 toolbox.cokeys90.dev로 고치기 (`store/subs-organizer/listing.md` 참고)
 - [ ] [subs-organizer] 배포 탭 공개 범위 확인 → 상세 1
 - [ ] [subs-organizer] (선택) 테스트 안내 입력. 심사 중이라 막히면 건너뜀 → 상세 2
@@ -30,7 +32,6 @@
 
 - [ ] [저장소] Firebase CLI 업데이트: `npm install -g firebase-tools`
 - [ ] [subs-organizer] (선택) 대시보드에서 toolbox.cokeys90.dev 도메인 소유 확인 → 등록정보 "공식 URL" 지정
-- [ ] [poe2] 검색기를 `web/poe2/` 에 새로 만들기 (CLAUDE.md "PoE2 검색기 새로 만들기" 참고)
 
 ---
 
