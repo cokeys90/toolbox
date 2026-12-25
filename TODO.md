@@ -9,7 +9,6 @@
 
 - [ ] [poe2] 프롬프트 4개를 크롬의 Claude에 써 보고 답이 쓸 만한지 확인
 - [ ] [poe2] 게임에서 실제 비율을 확인하고 교환 추천 5개 만들기 (기준: 미가공 스킬 젬 19레벨, 거래량도 고려)
-- [ ] [subs-organizer] 스토어 등록 정보의 홈페이지·지원·개인정보처리방침 주소와 상세 설명을 toolbox.cokeys90.dev로 고치기 (`store/subs-organizer/listing.md` 참고)
 - [ ] [subs-organizer] 배포 탭 공개 범위 확인 → 상세 1
 - [ ] [저장소] 보안 취약점 업데이트: `npm audit fix`(force 없이) 후 `npm run verify` (2026-12-25 기준 critical 2건 vite·cross-spawn, moderate 10건, 모두 개발 도구)
 - [ ] [저장소] 배포 액션 버전을 커밋 SHA로 고정
@@ -26,7 +25,12 @@
 
 ## 미뤄둔 일
 
-- [ ] [site] 옛 주소 util.cokeys90.dev를 toolbox.cokeys90.dev로 자동 이동 (스토어 등록 정보의 주소를 바꾼 뒤)
+- [ ] [subs-organizer] 다음에 확장을 고치거나 업데이트할 때 옛 주소 util.cokeys90.dev도 한 번에 정리 (2026-12-25 결정). 공개된 스토어 페이지의 홈페이지·개인정보처리방침·도움말 링크가 아직 util 주소라서 그때까지 util은 지우지 않고 유지
+  1. 새 버전 묶기: `npm run pack:ext subs-organizer --bump patch` (`homepage_url` 은 이미 toolbox로 바꿔 둠)
+  2. 스토어 대시보드에서 새 버전을 올리고, 홈페이지·지원·개인정보처리방침 주소와 상세 설명도 toolbox로 바꿔 제출 (`store/subs-organizer/listing.md` 참고)
+  3. 심사 통과 후 공개된 스토어 페이지에 util 주소가 안 남았는지 확인
+  4. Firebase Hosting 사용자 지정 도메인에서 util 삭제 → 가비아 DNS에서 util CNAME 삭제
+  5. `CLAUDE.md` 의 옛 주소 설명 정리 (Firebase 프로젝트 ID `util-cokeys90-dev` 는 그대로)
 - [ ] [저장소] main 브랜치 보호 설정
 - [ ] [저장소] Firebase CLI 업데이트: `npm install -g firebase-tools`
 - [ ] [subs-organizer] (선택) 대시보드에서 toolbox.cokeys90.dev 도메인 소유 확인 → 등록정보 "공식 URL" 지정
