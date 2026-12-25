@@ -37,7 +37,7 @@
 - [ ] `support.html`: 사용법, 자주 묻는 질문, 문의
 - [ ] `screenshot-1.png`, `icon.png` 넣기
 - [ ] 허브 카드: `release.config.json` 에 `summary`, `category`, `cover` 채우기 (`cover` 이미지 규칙은 `CLAUDE.md` "사이트")
-- [ ] `npm run build` 로 미리 확인 → main에 push → https://util.cokeys90.dev/<폴더>/ 가 열리는지 확인
+- [ ] `npm run build` 로 미리 확인 → main에 push → https://toolbox.cokeys90.dev/<폴더>/ 가 열리는지 확인
 
 ## 4. 스토어 등록 자료 (`store/<폴더>/`)
 

@@ -1,13 +1,13 @@
 {
   "site": {
-    "title": "ToolHub",
+    "title": "Toolbox",
     "headline": "직접 쓰려고 만든 작은 도구 모음이에요.",
     "tagline": "'언젠가 만들어야지' 하고 미뤄 둔 도구들, AI도 있겠다 이때다 싶어서 드디어 만들었어요.",
-    "repo": "https://github.com/cokeys90/util-cokeys90-dev"
+    "repo": "https://github.com/cokeys90/toolbox"
   },
   "developer": "cokeys90",
   "contactEmail": "cokeys90@gmail.com",
-  "domain": "util.cokeys90.dev",
+  "domain": "toolbox.cokeys90.dev",
   "tools": {
     "poe2": {
       "name": "PoE2 경로석·서판 검색기",

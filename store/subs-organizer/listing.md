@@ -1,6 +1,6 @@
 # 구독 채널 정리함 · Chrome 웹 스토어 제출 문구
 
-개발자 대시보드의 각 칸에 그대로 붙여넣는 용도입니다. 주소는 util.cokeys90.dev 기준입니다.
+개발자 대시보드의 각 칸에 그대로 붙여넣는 용도입니다. 주소는 toolbox.cokeys90.dev 기준입니다.
 
 ---
 
@@ -47,7 +47,7 @@ YouTube 구독이 너무 많아졌거나, 계정이 여러 개라 구독이 흩�
 • 브랜드 계정은 아직 지원하지 않습니다.
 • 이 확장 프로그램은 YouTube 또는 Google과 관련이 없습니다.
 
-사용법과 자주 묻는 질문: https://util.cokeys90.dev/subs-organizer/support.html
+사용법과 자주 묻는 질문: https://toolbox.cokeys90.dev/subs-organizer/support.html
 ```
 
 ### 카테고리
@@ -66,8 +66,8 @@ YouTube 구독이 너무 많아졌거나, 계정이 여러 개라 구독이 흩�
 ### URL
 | 항목 | 값 |
 |---|---|
-| 홈페이지 URL | `https://util.cokeys90.dev/subs-organizer/` |
-| 지원 URL | `https://util.cokeys90.dev/subs-organizer/support.html` |
+| 홈페이지 URL | `https://toolbox.cokeys90.dev/subs-organizer/` |
+| 지원 URL | `https://toolbox.cokeys90.dev/subs-organizer/support.html` |
 
 ---
 
@@ -124,7 +124,7 @@ youtube.com 페이지 안에서 함수를 실행해, 로그인된 계정 목록�
 
 ### 개인정보처리방침 URL
 ```
-https://util.cokeys90.dev/subs-organizer/privacy.html
+https://toolbox.cokeys90.dev/subs-organizer/privacy.html
 ```
 
 ---

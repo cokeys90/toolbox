@@ -1,9 +1,9 @@
 {
-  "name": "util-cokeys90-dev",
+  "name": "toolbox",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "util.cokeys90.dev — web tools & Chrome extensions hub",
+  "description": "toolbox.cokeys90.dev — web tools & Chrome extensions hub",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node kit/scripts/prerender.mjs && node kit/scripts/build-site.mjs",

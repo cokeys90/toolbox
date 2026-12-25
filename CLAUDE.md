@@ -1,6 +1,7 @@
-# ToolHub
+# Toolbox
 
-util.cokeys90.dev 전체를 관리하는 저장소. 공개 저장소다.
+toolbox.cokeys90.dev 전체를 관리하는 저장소. 공개 저장소다.
+예전 이름은 ToolHub(util.cokeys90.dev)다. Firebase 프로젝트 ID `util-cokeys90-dev` 와 GitHub Secret 이름은 옛 이름 그대로 쓴다 (프로젝트 ID는 바꿀 수 없음). 옛 주소는 스토어에 등록된 방침·도움말 링크 때문에 새 주소로 넘기며 계속 살려 둔다.
 웹 도구와 Chrome 확장 프로그램이 모두 이 도메인의 `/<id>/` 경로 아래에 놓이고, `/` 는 그 목록을 보여 주는 허브다.
 확장 프로그램 전용 저장소가 아니다. 구조나 문구를 확장 기준으로만 짜지 말 것.
 

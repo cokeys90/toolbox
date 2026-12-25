@@ -1,18 +1,18 @@
-# ToolHub
+# Toolbox
 
 > '언젠가 만들어야지' 하고 미뤄 둔 도구들, AI도 있겠다 이때다 싶어서 드디어 만들었어요. 직접 쓰려고 만든 작은 도구 모음이에요.
 > Small tools I build to scratch my own itches. No servers, no tracking.
 
-[util.cokeys90.dev](https://util.cokeys90.dev) 전체를 관리하는 저장소입니다. 웹 도구와 Chrome 확장 프로그램이 모두 이 도메인의 경로(`/<id>/`) 아래에 놓이고, 첫 화면은 그 목록을 보여 주는 허브입니다.
+[toolbox.cokeys90.dev](https://toolbox.cokeys90.dev) 전체를 관리하는 저장소입니다. 웹 도구와 Chrome 확장 프로그램이 모두 이 도메인의 경로(`/<id>/`) 아래에 놓이고, 첫 화면은 그 목록을 보여 주는 허브입니다.
 
-**→ [util.cokeys90.dev](https://util.cokeys90.dev)**
+**→ [toolbox.cokeys90.dev](https://toolbox.cokeys90.dev)**
 
 ## 퀘스트 목록
 
-| 이름                                                          | 종류        | 설명                                                                |
-| ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
-| [구독 채널 정리함](https://util.cokeys90.dev/subs-organizer/) | Chrome 확장 | YouTube 구독 채널을 정리하거나, 여러 계정의 구독을 하나로 합쳐요.   |
-| [PoE2 경로석·서판 검색기](https://poe2.cokeys90.dev)          | 웹 도구     | Path of Exile 2 경로석·서판 옵션으로 게임 검색용 정규식을 만들어요. |
+| 이름                                                             | 종류        | 설명                                                                |
+| ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| [구독 채널 정리함](https://toolbox.cokeys90.dev/subs-organizer/) | Chrome 확장 | YouTube 구독 채널을 정리하거나, 여러 계정의 구독을 하나로 합쳐요.   |
+| [PoE2 경로석·서판 검색기](https://poe2.cokeys90.dev)             | 웹 도구     | Path of Exile 2 경로석·서판 옵션으로 게임 검색용 정규식을 만들어요. |
 
 ## 구조
 
@@ -34,11 +34,11 @@ kit/
 release.config.json     사이트 제목, 개발자 정보, 도구·확장 목록
 ```
 
-| 경로                           | 내용                                      |
-| ------------------------------ | ----------------------------------------- |
-| `util.cokeys90.dev/`           | 허브 (웹 도구·확장 프로그램 목록)         |
-| `util.cokeys90.dev/<도구 id>/` | 웹 도구 본체                              |
-| `util.cokeys90.dev/<확장 id>/` | 확장 소개, `privacy.html`, `support.html` |
+| 경로                              | 내용                                      |
+| --------------------------------- | ----------------------------------------- |
+| `toolbox.cokeys90.dev/`           | 허브 (웹 도구·확장 프로그램 목록)         |
+| `toolbox.cokeys90.dev/<도구 id>/` | 웹 도구 본체                              |
+| `toolbox.cokeys90.dev/<확장 id>/` | 확장 소개, `privacy.html`, `support.html` |
 
 PoE2 검색기는 지금은 따로 배포된 poe2.cokeys90.dev를 허브 카드로 연결만 하고, `web/poe2/` 에 새로 만들 예정입니다.
 
