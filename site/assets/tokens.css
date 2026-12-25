@@ -1,9 +1,9 @@
 /* 색·글꼴 토큰. 정적 페이지(site.css)와 React 페이지(web/src/styles.css)가 같이 씀. 색은 여기서만 고친다. 다크 모드 없음(color-scheme:light 고정) */
 :root{
   --bg:#f6f7f9; --surface:#ffffff; --line:#dde3e9;
-  --fg:#17212b; --muted:#5d6b78; --faint:#8a96a2;
+  --fg:#17212b; --muted:#5d6b78; --faint:#667380;
   --brand:#6a4fbf; --brand-soft:#ebe5f8; --ok:#127a52; --ok-soft:#dcf1e7;
-  --f-body:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --f-body:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:light;
 }

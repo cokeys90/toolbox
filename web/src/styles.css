@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 
+@import '../../site/assets/fonts.css';
 @import '../../site/assets/tokens.css';
 
 /* 색·글꼴 값은 tokens.css 하나에만 둠(정적 페이지와 공유). 여기서는 Tailwind 이름만 붙임 */
@@ -16,16 +17,6 @@
   --color-ok-soft: var(--ok-soft);
   --font-sans: var(--f-body);
   --font-mono: var(--f-mono);
-}
-
-@theme {
-  --animate-caret: caret 1.1s steps(1) infinite;
-
-  @keyframes caret {
-    50% {
-      opacity: 0;
-    }
-  }
 }
 
 @layer base {

@@ -1,4 +1,5 @@
 /* 정적 페이지(방침·도움말·404) 스타일. 색·글꼴은 tokens.css. 레이아웃: 가운데 정렬된 한 단 본문, 상단 바에 사이트 이름 */
+@import url("/assets/fonts.css");
 @import url("/assets/tokens.css");
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -7,7 +8,7 @@ a{color:var(--brand)}
 .top{border-bottom:1px solid var(--line);background:var(--surface)}
 .top .in,.main{max-width:760px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
 .top .in{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
-.top a.home{color:var(--fg);text-decoration:none;font-weight:700}
+.top a.home{color:var(--fg);text-decoration:none;font-size:18px;font-weight:800;letter-spacing:-.025em}
 .top nav{display:flex;gap:16px;font-size:14px}
 .top nav a{color:var(--muted);text-decoration:none}
 .top nav a:hover,.top nav a[aria-current="page"]{color:var(--fg)}
