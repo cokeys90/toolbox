@@ -48,7 +48,7 @@ PoE2 화폐 시세는 GitHub Actions가 20분마다 GGG 공식 데이터를 Fire
 nvm use                             # Node 26 (.nvmrc)
 npm install                         # 처음 한 번
 npm run dev                         # 개발 서버 (React 페이지 + site/ 정적 파일)
-npm run check                       # JS 문법 + manifest 규칙 + 타입체크 + ESLint
+npm run check                       # JS 문법 + manifest 규칙 + 타입체크 + ESLint + 서식
 npm run verify                      # check + strict 빌드 + 결과물 점검 (push 전 훅·CI와 같음)
 npm run build                       # web/ + site/ → dist/site/ (Firebase 공개 폴더)
 npm run preview                     # 빌드 결과 미리 보기
@@ -60,7 +60,7 @@ npm run new:ext my-tool "내 도구"   # 새 확장 뼈대 + 소개·방침·도
 
 ## 배포
 
-`main` 에 push하면 GitHub Actions가 `npm run check` → `npm run build:strict` → Firebase Hosting(`util-cokeys90-dev`) live 채널에 배포합니다.
+`main` 에 push하면 GitHub Actions가 취약점 검사 → `npm run verify`(검사·테스트·빌드) → Firebase Hosting(`util-cokeys90-dev`) live 채널에 배포합니다.
 PR은 미리보기 채널에 배포되고 PR 댓글로 주소가 달립니다.
 
 ## 원칙

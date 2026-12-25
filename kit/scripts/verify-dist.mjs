@@ -22,7 +22,7 @@ const problems = []
 
 const required = ['licenses.txt', 'index.html', '404.html']
 const react = ['index.html']
-for (const [id, e] of Object.entries(cfg.extensions || {})) {
+for (const id of Object.keys(cfg.extensions || {})) {
   required.push(`${id}/index.html`, `${id}/privacy.html`, `${id}/support.html`, `${id}/icon.png`)
   react.push(`${id}/index.html`)
 }

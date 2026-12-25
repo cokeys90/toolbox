@@ -35,7 +35,7 @@ for (const id of fs.readdirSync(extRoot)) {
   let m
   try {
     m = readJSON(mp)
-  } catch (e) {
+  } catch {
     problems.push(`extensions/${id}/manifest.json: JSON 오류`)
     continue
   }

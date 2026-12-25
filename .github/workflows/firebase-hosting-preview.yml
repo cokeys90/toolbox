@@ -13,6 +13,7 @@ jobs:
   build_and_preview:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -24,6 +25,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Check vulnerabilities
+        # 높음·심각 등급의 알려진 취약점이 있으면 배포하지 않음. 급하면 npm audit fix 로 먼저 해결
+        run: npm audit --audit-level=high
 
       - name: Verify
         # live 배포와 같은 기준으로 점검
