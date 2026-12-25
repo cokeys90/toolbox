@@ -6,19 +6,24 @@ import {
   CHAOS,
   DIVINE,
   EXALTED,
+  amountOf,
   change24h,
   format,
   itemList,
   ratio,
   search,
   seasonDays,
+  sortItems,
   trendPoints,
   type Item,
   type PastSeason,
+  type Sort,
   type Trend,
 } from './prices'
+import { category } from './category'
 import { Icon } from './Icon'
 import { loadOrder, moveTo, saveOrder } from './order'
+import { Prompts } from './Prompts'
 import { SeasonCompare, SeasonTable } from './SeasonCompare'
 import { slideTiles, useReorder } from './slide'
 import { load, type Snapshot } from './store'
@@ -235,7 +240,9 @@ function Dashboard({ data }: { data: Snapshot }) {
         )}
       </section>
 
-      <PriceTable items={items} />
+      <PriceTable items={items}>
+        <Prompts data={data} items={items} />
+      </PriceTable>
     </>
   )
 }
@@ -308,8 +315,10 @@ const Tile = memo(function Tile({ major, open, onToggle, children }: TileProps) 
           <span className="min-w-0 flex-1">
             <span className={`block truncate text-sm ${open ? 'font-semibold' : 'text-muted'}`}>
               {name}
-              {open && ' 1개'}
+              {open && ' 1개 '}
+              {open && <Tag id={id} />}
             </span>
+            {!open && <Tag id={id} />}
             {open && value}
           </span>
         </span>
@@ -348,10 +357,28 @@ function sparkPath(trend: Trend, id: string) {
     .join('')
 }
 
-const PriceTable = memo(function PriceTable({ items }: { items: Item[] }) {
+/** 게임 화폐 교환소의 분류 */
+const Tag = ({ id }: { id: string }) => (
+  <span className="inline-block rounded-sm border border-line px-1.5 text-xs leading-4.5 font-normal whitespace-nowrap text-muted">
+    {category(id)}
+  </span>
+)
+
+const COLUMNS = [
+  ...BASES.map((b) => ({ by: b, label: SHORT[b] })),
+  { by: 'amount', label: '1시간 거래량' },
+]
+
+function PriceTable({ items, children }: { items: Item[]; children: ReactNode }) {
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState(ROWS)
-  const found = useMemo(() => search(items, query), [items, query])
+  const [sort, setSort] = useState<Sort>(null)
+  const found = useMemo(() => sortItems(search(items, query), sort), [items, query, sort])
+  // 큰 순서 → 작은 순서 → 원래 순서
+  const press = (by: string) => {
+    setSort((s) => (s?.by !== by ? { by, up: false } : s.up ? null : { by, up: true }))
+    setRows(ROWS)
+  }
 
   return (
     <section aria-labelledby="all" className="mt-14">
@@ -383,6 +410,7 @@ const PriceTable = memo(function PriceTable({ items }: { items: Item[] }) {
           />
         </div>
       </div>
+      {children}
       <p role="status" className="sr-only">
         {query && `${found.length}개 찾음`}
       </p>
@@ -391,12 +419,23 @@ const PriceTable = memo(function PriceTable({ items }: { items: Item[] }) {
           <thead className="text-muted">
             <tr>
               <th className="py-2 text-left font-normal">화폐</th>
-              {BASES.map((b) => (
-                <th key={b} className="py-2 pl-2 font-normal">
-                  {SHORT[b]}
-                </th>
-              ))}
-              <th className="py-2 pl-2 font-normal max-sm:hidden">1시간 거래량</th>
+              {COLUMNS.map(({ by, label }) => {
+                const on = sort?.by === by
+                return (
+                  <th
+                    key={by}
+                    aria-sort={on ? (sort.up ? 'ascending' : 'descending') : undefined}
+                    className={`pl-2 font-normal ${by === 'amount' ? 'max-sm:hidden' : ''}`}
+                  >
+                    <button
+                      onClick={() => press(by)}
+                      className={`min-h-11 cursor-pointer whitespace-nowrap hover:text-fg focus-visible:outline-2 focus-visible:outline-brand ${on ? 'font-semibold text-fg' : ''}`}
+                    >
+                      {label} <span aria-hidden="true">{on ? (sort.up ? '↑' : '↓') : '↕'}</span>
+                    </button>
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody>
@@ -406,7 +445,7 @@ const PriceTable = memo(function PriceTable({ items }: { items: Item[] }) {
                   <span className="flex gap-x-2.5">
                     <Icon id={i.id} className="mt-0.5 size-6 sm:size-7" />
                     <span className="min-w-0">
-                      {i.name}
+                      {i.name} <Tag id={i.id} />
                       {i.english && (
                         <span className="block text-xs font-normal text-muted">{i.english}</span>
                       )}
@@ -417,7 +456,7 @@ const PriceTable = memo(function PriceTable({ items }: { items: Item[] }) {
                   <Cell key={b} item={i} base={b} />
                 ))}
                 <td className="py-2.5 pl-2 text-muted max-sm:hidden">
-                  {i.deals.reduce((n, d) => n + d.amount, 0).toLocaleString('ko-KR')}
+                  {amountOf(i).toLocaleString('ko-KR')}
                 </td>
               </tr>
             ))}
@@ -438,7 +477,7 @@ const PriceTable = memo(function PriceTable({ items }: { items: Item[] }) {
       )}
     </section>
   )
-})
+}
 
 /** 게임 교환소 비율 그대로. 1보다 싼 화폐는 "24.5 : 1" 처럼 몇 개가 필요한지로 표시 */
 function Cell({ item, base }: { item: Item; base: string }) {

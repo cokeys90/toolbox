@@ -2,7 +2,12 @@
 
 import { ALIASES } from './aliases.ts'
 
-export type Market = { items: [id: string, name: string, english?: string][]; pairs: number[] }
+export type Market = {
+  items: [id: string, name: string, english?: string][]
+  pairs: number[]
+  /** pairs 와 같은 순서의 [최저, 최고]. 예전에 저장된 시세에는 없음 */
+  ranges?: number[]
+}
 export type Trend = { ids: string[]; hours: number[]; prices: (number | null)[][] }
 /** 품목 하나를 기준 화폐 하나와 직접 거래한 시장 */
 export type Deal = {
@@ -13,6 +18,8 @@ export type Deal = {
   exalted: number
   /** 최근 1시간에 거래된 품목 개수 */
   amount: number
+  /** 최근 1시간 최저·최고 비율. price 와 같은 단위 */
+  range?: [low: number, high: number]
 }
 /** deals 는 거래액이 큰 시장부터 */
 export type Item = { id: string; name: string; english: string; deals: Deal[] }
@@ -25,7 +32,7 @@ export const BASES = [EXALTED, DIVINE, CHAOS]
 const tradedValue = (i: Item) => i.deals.reduce((sum, d) => sum + d.exalted * d.amount, 0)
 
 /** 엑잘티드·디바인·카오스와 직접 거래된 품목 목록. 거래액이 큰 순서 */
-export function itemList({ items, pairs }: Market): Item[] {
+export function itemList({ items, pairs, ranges }: Market): Item[] {
   const list: Item[] = items.map(([id, name, english = '']) => ({
     id,
     name,
@@ -34,23 +41,45 @@ export function itemList({ items, pairs }: Market): Item[] {
   }))
   // 디바인·카오스를 엑잘티드로 바꾸는 환율. 직접 거래가 없으면 그 시장은 뺌
   const rates: Record<string, number> = { [EXALTED]: 1 }
-  const each = (fn: (item: Item, base: Item, amount: number, paid: number) => void) => {
+  type Range = Deal['range']
+  const each = (
+    fn: (item: Item, base: Item, amount: number, paid: number, range: Range) => void,
+  ) => {
     for (let i = 0; i < pairs.length; i += 4) {
       const [a, b, x, y] = pairs.slice(i, i + 4)
-      fn(list[a], list[b], x, y)
-      fn(list[b], list[a], y, x)
+      const [low, high] = ranges?.slice(i / 2, i / 2 + 2) ?? []
+      fn(list[a], list[b], x, y, low ? [low, high] : undefined)
+      fn(list[b], list[a], y, x, low ? [1 / high, 1 / low] : undefined)
     }
   }
   each((item, base, amount, paid) => {
     if (base.id === EXALTED && BASES.includes(item.id)) rates[item.id] = paid / amount
   })
-  each((item, base, amount, paid) => {
+  each((item, base, amount, paid, range) => {
     if (!BASES.includes(base.id) || !rates[base.id]) return
     const price = paid / amount
-    item.deals.push({ base: base.id, price, exalted: price * rates[base.id], amount })
+    item.deals.push({ base: base.id, price, exalted: price * rates[base.id], amount, range })
   })
   for (const i of list) i.deals.sort((a, b) => b.exalted * b.amount - a.exalted * a.amount)
   return list.filter((i) => i.deals.length).sort((a, b) => tradedValue(b) - tradedValue(a))
+}
+
+/** 최근 1시간에 세 시장에서 거래된 개수 */
+export const amountOf = (i: Item) => i.deals.reduce((n, d) => n + d.amount, 0)
+
+/** by 는 기준 화폐 id(그 시장의 가격) 또는 'amount'(거래량) */
+export type Sort = { by: string; up: boolean } | null
+
+/** 목록 정렬. 그 시장에서 거래가 없는 품목은 방향과 상관없이 맨 뒤 */
+export function sortItems(items: Item[], sort: Sort): Item[] {
+  if (!sort) return items
+  const value = (i: Item) =>
+    sort.by === 'amount' ? amountOf(i) : i.deals.find((d) => d.base === sort.by)?.price
+  return items.toSorted((a, b) => {
+    const [x, y] = [value(a), value(b)]
+    if (x === undefined || y === undefined) return +(x === undefined) - +(y === undefined)
+    return sort.up ? x - y : y - x
+  })
 }
 
 const squash = (s: string) => s.toLowerCase().replace(/\s/g, '')

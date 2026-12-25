@@ -25,10 +25,24 @@ const by = Object.fromEntries(list.map((i) => [i.id, i]))
 
 test('시장마다 실제 비율과 엑잘티드 환산값을 따로 둠', () => {
   assert.deepEqual(by['x/A'].deals, [
-    { base: P.DIVINE, price: 2, exalted: 600, amount: 10 },
-    { base: P.EXALTED, price: 900, exalted: 900, amount: 1 },
+    { base: P.DIVINE, price: 2, exalted: 600, amount: 10, range: undefined },
+    { base: P.EXALTED, price: 900, exalted: 900, amount: 1, range: undefined },
   ])
   assert.equal(by['x/B'].deals[0].price, 0.01)
+})
+
+test('최저·최고 비율은 어느 쪽에서 보든 1개당 기준 화폐 개수', () => {
+  const items = [
+    [P.EXALTED, 'e'],
+    ['x/A', 'a'],
+    ['x/B', 'b'],
+  ]
+  const pairs = [1, 0, 10, 700, 0, 2, 700, 10]
+  const found = P.itemList({ items, pairs, ranges: [51, 88, 1 / 88, 1 / 51] })
+  for (const id of ['x/A', 'x/B']) {
+    const range = found.find((i) => i.id === id).deals[0].range
+    assert.deepEqual(range.map(Math.round), [51, 88])
+  }
 })
 
 test('엑잘티드도 다른 화폐로 얼마인지 나옴', () => {
@@ -58,6 +72,16 @@ test('띄어쓰기를 무시하고 영어 이름과 줄임말로도 찾음', () 
   assert.deepEqual(names('카옵'), ['카오스 오브'])
   assert.equal(names('').length, list.length)
   assert.deepEqual(names('없는말'), [])
+})
+
+test('정렬은 시장 가격이나 거래량으로 하고 거래가 없는 품목은 맨 뒤', () => {
+  const names = (by, up) => P.sortItems(list, { by, up }).map((i) => i.name)
+  assert.deepEqual(names(P.DIVINE, false).slice(0, 2), ['완벽한 룬', '카오스 오브'])
+  assert.deepEqual(names(P.DIVINE, true).slice(0, 2), ['엑잘티드 오브', '카오스 오브'])
+  for (const up of [true, false])
+    assert.deepEqual(names(P.DIVINE, up).slice(3).sort(), ['값싼 룬', '신성한 오브'])
+  assert.equal(names('amount', false)[0], '엑잘티드 오브')
+  assert.equal(P.sortItems(list, null), list)
 })
 
 test('1보다 싼 품목은 비율을 뒤집음', () => {
