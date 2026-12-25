@@ -27,7 +27,10 @@ const MIN_MARKETS = 100
 
 export const shortId = (id) => (id.startsWith(P) ? id.slice(P.length) : id)
 
-/** 리그별로 거래가 있었던 시장만 모음 → Map(리그, [[a, b, a 거래량, b 거래량], ...]) */
+/**
+ * 리그별로 거래가 있었던 시장만 모음 → Map(리그, [[a, b, a 거래량, b 거래량, 최저, 최고], ...])
+ * 최저·최고는 a 1개당 b 개수. API 문서에 뜻이 없지만 평균이 늘 그 사이라 그 시간의 거래 범위로 봄 (2026-12 확인)
+ */
 export function tradedByLeague(digest) {
   const out = new Map()
   for (const m of digest.markets) {
@@ -36,7 +39,8 @@ export function tradedByLeague(digest) {
     const y = m.volume_traded[b]
     if (!x || !y) continue
     if (!out.has(m.league)) out.set(m.league, [])
-    out.get(m.league).push([shortId(a), shortId(b), x, y])
+    const range = [m.lowest_ratio, m.highest_ratio].map((r) => round(r[b] / r[a]))
+    out.get(m.league).push([shortId(a), shortId(b), x, y, ...range.sort((p, q) => p - q)])
   }
   return out
 }
@@ -86,7 +90,7 @@ export function appendTrend(trend, hour, pairs) {
   trend.ids.forEach((id, i) => trend.prices[i].push(priceInExalted(pairs, id)))
 }
 
-/** 최신 시세 전체. items 는 [id, 한글, 영어]. 쌍은 품목 번호로 줄여 평평한 배열 [a, b, a 거래량, b 거래량, ...] */
+/** 최신 시세 전체. items 는 [id, 한글, 영어]. 쌍은 품목 번호로 줄여 평평한 배열 [a, b, a 거래량, b 거래량, ...]. ranges 는 같은 순서의 [최저, 최고, ...] */
 export function buildMarket(pairs, names) {
   const index = new Map()
   const at = (id) => index.get(id) ?? (index.set(id, index.size), index.size - 1)
@@ -95,5 +99,5 @@ export function buildMarket(pairs, names) {
     const [ko = id.split('/').pop(), en = ko] = names[id] ?? []
     return [id, ko, en]
   })
-  return { items, pairs: flat }
+  return { items, pairs: flat, ranges: pairs.flatMap((p) => p.slice(4)) }
 }

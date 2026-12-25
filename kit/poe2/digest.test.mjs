@@ -8,6 +8,9 @@ const market = (league, a, b, x, y) => ({
   league,
   market_pair: [a, b],
   volume_traded: { [a]: x, [b]: y },
+  // 실제 API처럼 lowest 쪽 값이 더 클 수도 있음
+  lowest_ratio: { [a]: 1, [b]: 330 },
+  highest_ratio: { [a]: 2, [b]: 560 },
 })
 const league = (n) => Array.from({ length: n }, () => ['a', 'b', 1, 1])
 
@@ -15,7 +18,7 @@ test('거래가 없는 시장은 빼고 리그별로 모음', () => {
   const by = D.tradedByLeague({
     markets: [market('S1', DV, EX, 2, 600), market('S1', DV, EX, 0, 0)],
   })
-  assert.deepEqual(by.get('S1'), [['Currency/CurrencyModValues', D.EXALTED, 2, 600]])
+  assert.deepEqual(by.get('S1'), [['Currency/CurrencyModValues', D.EXALTED, 2, 600, 280, 330]])
 })
 
 test('가격은 시장의 앞뒤 순서와 관계없이 1개당 엑잘티드', () => {
