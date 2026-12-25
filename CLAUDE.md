@@ -100,7 +100,8 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 - 목록 정렬은 머리글을 누를 때마다 큰 순서 → 작은 순서 → 원래 순서(거래액)
 - 프롬프트 안내(`promptText.ts` 글, `Prompts.tsx` 화면): 같은 품목이 거래 화폐에 따라 값이 다른 경우(1디바인=300엑잘인데 180엑잘에도 살 수 있음)를 찾게 한다. 되팔기·싸게 사기·비싸게 팔기 셋에, 같은 화폐 안에서 매수·매도 주문 사이가 벌어진 품목에 끼어드는 것(1:51과 1:88 사이에서 52에 사서 87에 팔기)을 더해 넷. 뒤엣것은 `market.ranges`(1시간 최저·최고 비율)로 고른다. API에 지금 걸린 주문은 없어 게임 화면 값을 물어보게 한다. 복사할 때 시장별 시세를 함께 넣고, 거래가 적은 시장은 우연한 값이 많아 뺀다
 - 같은 화폐도 엑잘티드·디바인·카오스 시장마다 값이 다르다(10% 넘게 차이 나기도 함). 하나로 합치지 말고 시장별 실제 비율을 보여 준다. 추이는 엑잘티드 시장 값
-- 흐름: GitHub 예약 작업(`poe2-collect.yml`, 20분마다) → `kit/poe2/collect.mjs` → Firestore → 화면은 Firestore만 읽는다. 브라우저에서 GGG·스팀을 직접 부르지 않는다 (CORS 불가, 호출 수도 늘어남)
+- 자동 실행: GitHub 예약(schedule)은 몇 시간씩 빠져서 믿지 않는다(2026-12-25 확인). `poe2-collect.yml` 이 수집을 마치면 환경 `poe2-wait` 의 대기 타이머 20분 뒤 스스로 다시 실행하고, 예약은 끊겼을 때 다시 시작하는 용도다. 대기 타이머를 지우면 이어지지 않는다
+- 흐름: GitHub 작업(`poe2-collect.yml`, 20분마다) → `kit/poe2/collect.mjs` → Firestore → 화면은 Firestore만 읽는다. 브라우저에서 GGG·스팀을 직접 부르지 않는다 (CORS 불가, 호출 수도 늘어남)
 - 시세 출처는 GGG 공식 Currency Exchange API(1시간 묶음, 진행 중인 시간은 없음). 화면에 기준 시각과 "GGG와 무관한 제품" 문구를 반드시 표시한다
 - 저장 위치: `poe2/current`(최신 시세 `market`, 접속자, 수집 상태 `state`), `poe2/current/seasons/<시즌>`(추이 `trend`). `market`·`trend`·`state` 는 JSON 문자열이라 읽기 1번으로 끝난다. 형식은 `digest.mjs` 의 `buildMarket`·`emptyTrend`
 - 시즌: 처음 보는 정식 리그의 거래 시장이 100개를 넘으면 새 시즌 문서를 시작하고 이전 시즌은 그대로 둔다. 리그 이름이 같은데 경제만 초기화되면 `SEASON_SPLITS` 에 시각을 넣는다

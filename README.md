@@ -40,7 +40,7 @@ release.config.json     사이트 제목, 개발자 정보, 도구·확장 목�
 | `toolbox.cokeys90.dev/<도구 id>/` | 웹 도구 본체                              |
 | `toolbox.cokeys90.dev/<확장 id>/` | 확장 소개, `privacy.html`, `support.html` |
 
-PoE2 화폐 시세는 GitHub 예약 작업이 GGG 공식 데이터를 Firestore에 모아 두고, 화면(`web/poe2/`)은 저장된 값만 읽습니다.
+PoE2 화폐 시세는 GitHub Actions가 20분마다 GGG 공식 데이터를 Firestore에 모아 두고, 화면(`web/poe2/`)은 저장된 값만 읽습니다.
 
 ## 명령어
 
