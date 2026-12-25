@@ -4,102 +4,88 @@ import { Footer, Layout, Mail } from './Layout'
 
 const { site } = config
 
-type Kind = 'tool' | 'extension'
 type Item = {
   id: string
-  kind: Kind
+  kind: string
+  category: string
   name: string
   summary: string
   href: string
-  external: boolean
+  action: string
   icon?: string
-  thumb?: string
-  tags: { label: string; live?: boolean }[]
+  cover?: string
 }
 
-// 도구·확장을 한 목록으로 (필터 탭이 kind 로 거름)
+// 도구·확장을 한 목록으로. 맨 앞 항목이 대표 카드(두 칸)가 되므로 순서는 release.config.json 에서 정함
 const items: Item[] = [
   ...Object.entries(config.tools).map(([id, t]) => ({
     id,
-    kind: 'tool' as const,
+    kind: '웹 도구',
+    category: t.category,
     name: t.name,
     summary: t.summary,
     href: t.url || `/${id}/`,
-    external: !!t.url,
-    tags: [{ label: '운영 중', live: true }, ...(t.tag ? [{ label: t.tag }] : [])],
+    action: t.url ? '열기 ↗' : '열기',
+    cover: t.cover && `/${id}/${t.cover}`,
   })),
   ...Object.entries(config.extensions).map(([id, e]) => ({
     id,
-    kind: 'extension' as const,
+    kind: 'Chrome 확장',
+    category: e.category,
     name: e.name,
     summary: e.summary ?? '',
     href: `/${id}/`,
-    external: false,
+    action: '보기',
     icon: `/${id}/icon.png`,
-    thumb: e.thumb && `/${id}/${e.thumb}`,
-    tags: [
-      e.storeUrl ? { label: 'Chrome 웹 스토어', live: true } : { label: '스토어 등록 준비 중' },
-      { label: '개발자 서버 없음' },
-    ],
+    cover: e.cover && `/${id}/${e.cover}`,
   })),
 ]
 
-const kindLabel: Record<Kind, string> = { tool: '웹 도구', extension: 'Chrome 확장' }
-const filters: { key: 'all' | Kind; label: string }[] = [
-  { key: 'all', label: '전체' },
-  { key: 'tool', label: '웹 도구' },
-  { key: 'extension', label: '확장 프로그램' },
-]
+const ALL = '전체'
+const categories = [ALL, ...new Set(items.map((i) => i.category))]
 
-function Card({ item }: { item: Item }) {
+/** 대표 이미지가 카드를 채우고 글은 그 위에 얹힘. featured 는 두 칸, 두 칸 화면에서 혼자 남는 마지막 카드도 두 칸 */
+function PosterCard({ item, featured }: { item: Item; featured: boolean }) {
   return (
     <a
       href={item.href}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface text-inherit no-underline transition duration-200 hover:-translate-y-1 hover:border-fg/20 hover:shadow-lg hover:shadow-fg/10 focus-visible:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className={`group relative isolate flex h-[400px] flex-col justify-end overflow-hidden rounded-3xl bg-fg text-white no-underline shadow-lg shadow-fg/15 transition-shadow duration-300 hover:shadow-2xl hover:shadow-fg/30 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand lg:h-[460px] ${featured ? 'sm:col-span-2' : 'sm:max-lg:last:even:col-span-2'}`}
     >
-      <div className="grid aspect-[2/1] place-items-center overflow-hidden border-b border-line bg-bg transition-colors duration-200 group-hover:bg-brand-soft/60">
-        {item.thumb ? (
-          <img
-            src={item.thumb}
-            alt=""
-            className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
-          />
-        ) : item.icon ? (
-          <img
-            src={item.icon}
-            alt=""
-            className="size-14 rounded-2xl transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-14 place-items-center rounded-2xl bg-surface font-mono text-xl font-bold text-brand shadow-sm transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-          >
-            {item.name.trim()[0]}
+      {item.cover ? (
+        <img
+          src={item.cover}
+          alt=""
+          className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 bottom-1/3 -z-10 grid place-items-center text-8xl font-extrabold text-white/25"
+        >
+          {item.icon ? (
+            <img src={item.icon} alt="" className="size-28 rounded-3xl" />
+          ) : (
+            item.name[0]
+          )}
+        </span>
+      )}
+      {/* 어떤 이미지가 와도 흰 글씨가 읽히게 글 뒤에만 어두운 막을 깖 */}
+      <div className="bg-linear-to-t from-black/90 via-black/70 via-65% to-transparent px-6 pt-24 pb-6">
+        <p className="m-0 text-[13px] font-semibold text-white/85">
+          {item.category} · {item.kind}
+        </p>
+        <h2
+          className={`mt-1 mb-1.5 leading-tight font-extrabold tracking-tight ${featured ? 'text-2xl sm:text-[32px]' : 'text-2xl'}`}
+        >
+          {item.name}
+        </h2>
+        <div className="flex items-end justify-between gap-4">
+          <p className="m-0 line-clamp-4 max-w-[46ch] text-[15px] leading-normal text-white/85">
+            {item.summary}
+          </p>
+          <span className="flex-none rounded-full bg-white px-4 py-1.5 text-sm font-bold text-fg">
+            {item.action}
           </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 px-5 pt-4 pb-5">
-        <div className="flex items-center justify-between gap-3 text-xs text-faint">
-          <span>{kindLabel[item.kind]}</span>
-          <span
-            aria-hidden="true"
-            className="transition-transform duration-200 group-hover:translate-x-1 group-hover:text-brand motion-reduce:transition-none"
-          >
-            {item.external ? '↗' : '→'}
-          </span>
-        </div>
-        <h3 className="m-0 text-[17px] leading-snug font-bold">{item.name}</h3>
-        <p className="m-0 text-sm text-muted">{item.summary}</p>
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-          {item.tags.map((t) => (
-            <span
-              key={t.label}
-              className={`rounded-full px-2.5 py-0.5 text-xs ${t.live ? 'bg-ok-soft text-ok' : 'bg-bg text-muted'}`}
-            >
-              {t.label}
-            </span>
-          ))}
         </div>
       </div>
     </a>
@@ -107,53 +93,35 @@ function Card({ item }: { item: Item }) {
 }
 
 export default function Hub() {
-  const [filter, setFilter] = useState<'all' | Kind>('all')
-  const shown = filter === 'all' ? items : items.filter((i) => i.kind === filter)
+  const [category, setCategory] = useState(ALL)
+  const shown = category === ALL ? items : items.filter((i) => i.category === category)
 
   return (
     <Layout wide nav={[{ href: site.repo, label: 'GitHub' }]}>
-      <section className="max-w-[640px] pt-6 pb-12">
-        <p className="mb-3 font-mono text-[13px] tracking-wide text-faint">{config.domain}</p>
-        <h1 className="mb-4 font-mono text-[44px] leading-tight font-bold tracking-tight">
-          {site.title}
-          <span
-            aria-hidden="true"
-            className="ml-0.5 animate-caret text-brand motion-reduce:animate-none"
+      <h1 className="m-0 text-[30px] leading-tight font-extrabold tracking-tight sm:text-[40px]">
+        {site.headline}
+      </h1>
+      <p className="mt-3 mb-0 text-base text-muted">{site.tagline}</p>
+
+      <div role="group" aria-label="분류" className="mt-8 mb-6 flex flex-wrap gap-2">
+        {categories.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={category === c}
+            onClick={() => setCategory(c)}
+            className="min-h-11 cursor-pointer rounded-full bg-fg/6 px-5 text-[15px] font-semibold text-muted transition-colors hover:bg-fg/12 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:bg-fg aria-pressed:text-surface"
           >
-            _
-          </span>
-        </h1>
-        <p className="m-0 text-xl font-semibold text-fg">{site.headline}</p>
-        <p className="mt-2 mb-0 text-base text-muted">{site.tagline}</p>
-      </section>
-
-      <div className="mb-6 border-b border-line pb-4">
-        <div role="group" aria-label="종류로 거르기" className="flex flex-wrap gap-1.5">
-          {filters.map((f) => {
-            const count =
-              f.key === 'all' ? items.length : items.filter((i) => i.kind === f.key).length
-            return (
-              <button
-                key={f.key}
-                type="button"
-                aria-pressed={filter === f.key}
-                onClick={() => setFilter(f.key)}
-                className="cursor-pointer rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm text-muted transition-colors hover:border-fg/30 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:border-fg aria-pressed:bg-fg aria-pressed:text-surface"
-              >
-                {f.label}
-                <span className="ml-1.5 text-xs opacity-60">{count}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-5">
-        {shown.map((item) => (
-          <Card key={item.id} item={item} />
+            {c}
+          </button>
         ))}
       </div>
-      {shown.length === 0 && <p className="text-sm text-faint">아직 없어요.</p>}
+
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((item, i) => (
+          <PosterCard key={item.id} item={item} featured={i === 0} />
+        ))}
+      </div>
 
       <Footer>
         <span>

@@ -13,7 +13,7 @@ export function Layout(p: { nav: NavItem[]; wide?: boolean; children: ReactNode 
     <>
       <header className="border-b border-line bg-surface">
         <div className={`${container} flex items-center justify-between gap-3 py-3.5`}>
-          <a className="font-mono font-bold text-fg no-underline" href="/">
+          <a className="text-lg font-extrabold tracking-tight text-fg no-underline" href="/">
             {config.site.title}
           </a>
           <nav className="flex gap-4 text-sm">

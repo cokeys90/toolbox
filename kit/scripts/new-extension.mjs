@@ -56,7 +56,12 @@ fs.copyFileSync(
 const cfgPath = path.join(ROOT, 'release.config.json')
 const cfg = readJSON(cfgPath)
 cfg.extensions = cfg.extensions || {}
-cfg.extensions[id] = { name, storeUrl: '', privacyUpdated: new Date().toISOString().slice(0, 10) }
+cfg.extensions[id] = {
+  name,
+  category: '기타',
+  storeUrl: '',
+  privacyUpdated: new Date().toISOString().slice(0, 10),
+}
 writeJSON(cfgPath, cfg)
 
 console.log(`✓ extensions/${id}/, web/${id}/, site/${id}/, store/${id}/ 를 만들었습니다.`)
