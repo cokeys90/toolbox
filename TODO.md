@@ -10,7 +10,6 @@
 - [ ] [poe2] 프롬프트 4개를 크롬의 Claude에 써 보고 답이 쓸 만한지 확인
 - [ ] [poe2] 게임에서 실제 비율을 확인하고 교환 추천 5개 만들기 (기준: 미가공 스킬 젬 19레벨, 거래량도 고려)
 - [ ] [subs-organizer] 배포 탭 공개 범위 확인 → 상세 1
-- [ ] [저장소] 보안 취약점 업데이트: `npm audit fix`(force 없이) 후 `npm run verify` (2026-12-25 기준 critical 2건 vite·cross-spawn, moderate 10건, 모두 개발 도구)
 - [ ] [저장소] 배포 액션 버전을 커밋 SHA로 고정
 - [ ] [저장소] `.gitignore`에 `service-account*.json` 추가
 
