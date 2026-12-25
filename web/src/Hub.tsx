@@ -34,8 +34,9 @@ const items: Item[] = [
     category: e.category,
     name: e.name,
     summary: e.summary ?? '',
-    href: `/${id}/`,
-    action: '보기',
+    // 스토어에 공개되면 소개 페이지를 거치지 않고 바로 설치하러 감
+    href: e.storeUrl || `/${id}/`,
+    action: e.storeUrl ? '설치 ↗' : '보기',
     icon: `/${id}/icon.png`,
     cover: e.cover && `/${id}/${e.cover}`,
   })),

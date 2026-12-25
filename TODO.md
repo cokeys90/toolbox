@@ -7,28 +7,27 @@
 
 ## 지금 할 일
 
-- [ ] [poe2] 게임에서 실제 비율을 확인하고 교환 추천 기준 정하기
+- [ ] [poe2] 프롬프트 4개를 크롬의 Claude에 써 보고 답이 쓸 만한지 확인
+- [ ] [poe2] 게임에서 실제 비율을 확인하고 교환 추천 5개 만들기 (기준: 미가공 스킬 젬 19레벨, 거래량도 고려)
 - [ ] [subs-organizer] 스토어 등록 정보의 홈페이지·지원·개인정보처리방침 주소와 상세 설명을 toolbox.cokeys90.dev로 고치기 (`store/subs-organizer/listing.md` 참고)
 - [ ] [subs-organizer] 배포 탭 공개 범위 확인 → 상세 1
-- [ ] [subs-organizer] (선택) 테스트 안내 입력. 심사 중이라 막히면 건너뜀 → 상세 2
+- [ ] [저장소] 보안 취약점 업데이트: `npm audit fix`(force 없이) 후 `npm run verify` (2026-12-25 기준 critical 2건 vite·cross-spawn, moderate 10건, 모두 개발 도구)
 - [ ] [저장소] 배포 액션 버전을 커밋 SHA로 고정
 - [ ] [저장소] `.gitignore`에 `service-account*.json` 추가
-- [ ] [저장소] GitHub Secret scanning·Push protection·브랜치 보호 설정
 
 ## 기다리는 일
 
-- [ ] [subs-organizer] 크롬 웹 스토어 심사 결과 (2026-10-31 제출)
-  - 확인: 승인·반려 메일, 개발자 대시보드 상태
-  - 승인되면 → 상세 3, 반려되면 → 상세 "반려되면"
+- [ ] [poe2] 20분마다 이어지는 자동 수집이 하루 동안 끊기지 않는지 (2026-12-25 시작)
+  - 확인: `gh run list -R cokeys90/toolbox -w poe2-collect.yml -L 80` 에서 실행 간격이 20~25분인지
+
 - [ ] [poe2-search] firebase가 고정한 `@grpc/grpc-js` 취약점 패치 (2026-11-01 기준 high 4건, firestore 미사용이라 실제 영향 없음)
   - 확인: poe2-search에서 `npm audit` → grpc-js 항목이 `npm audit fix`(force 없이)로 해결되는지
   - 풀리면 `npm audit fix` 후 `npm run build`, `npm run verify`
-- [ ] [저장소] eslint·typescript-eslint 안의 `minimatch` DoS 취약점 패치 (2026-11-01 기준 moderate, 개발 도구라 사이트에는 안 들어감)
-  - 기다리는 것: eslint가 고친 minimatch 11.0.1 이상을 쓰는 버전 출시 + 공개 7일 경과 (`.npmrc` `min-release-age`)
-  - 확인: `npm audit` → minimatch 항목이 `npm audit fix`(force 없이)로 해결되는지. 풀리면 `npm run verify`
 
 ## 미뤄둔 일
 
+- [ ] [site] 옛 주소 util.cokeys90.dev를 toolbox.cokeys90.dev로 자동 이동 (스토어 등록 정보의 주소를 바꾼 뒤)
+- [ ] [저장소] main 브랜치 보호 설정
 - [ ] [저장소] Firebase CLI 업데이트: `npm install -g firebase-tools`
 - [ ] [subs-organizer] (선택) 대시보드에서 toolbox.cokeys90.dev 도메인 소유 확인 → 등록정보 "공식 URL" 지정
 
@@ -39,7 +38,7 @@
 ## 구독 채널 정리함 (subs-organizer) 스토어 등록 마무리
 
 - 확장 ID: `cdfegkfhdfapjejgjlffnhpaenigdaij`
-- 제출 버전: 0.1.0 (2026-10-31 제출, 상태: 검토 대기 중)
+- 제출 버전: 0.1.0 (2026-10-31 제출, 2026-12-25 스토어 공개 확인)
 - 개발자 대시보드: https://chrome.google.com/webstore/devconsole
 
 ### 1. 배포 탭 공개 범위 확인
@@ -51,32 +50,6 @@
   2. 배포 탭에서 미등록 + 대한민국으로 변경
   3. 임시 저장 → **검토를 위해 제출** (심사 순서는 처음으로 돌아감)
 - 공개로 그냥 가도 괜찮으면 그대로 둔다
-
-### 2. 테스트 안내 입력 (선택)
-
-- [ ] 대시보드 → **액세스 → 테스트 안내**에 아래 메모 넣기 (검토 중이라 수정이 막히면 건너뜀)
-
-```
-This extension has no server. It only works on www.youtube.com while the user is signed in.
-To test: sign in to YouTube in Chrome, click the toolbar icon, pick one account, move one channel to the right column, press 실행하기 (Run) then 시작 (Start). A small YouTube window opens and processes the selected channel. Nothing runs without the user pressing Start.
-The UI is in Korean.
-```
-
-### 3. 승인 후 사이트에 스토어 링크 연결
-
-승인 메일이 온 뒤에 한다. 승인 전에 넣으면 열리지 않는 링크가 걸린다.
-
-- [ ] 스토어 주소가 열리는지 확인: https://chromewebstore.google.com/detail/cdfegkfhdfapjejgjlffnhpaenigdaij
-- [ ] `release.config.json` → `extensions.subs-organizer.storeUrl` 에 위 주소 넣기
-- [ ] `npm run build:strict` 로 확인 후 커밋, push
-
-  ```powershell
-  git add release.config.json
-  git commit -m "feat(site): 구독 채널 정리함 스토어 링크 연결"
-  git push
-  ```
-
-- [ ] 배포 후 https://toolbox.cokeys90.dev/ 카드가 "Chrome 웹 스토어"로 바뀌고, https://toolbox.cokeys90.dev/subs-organizer/ 설치 버튼이 열리는지 확인
 
 ### 반려되면
 
