@@ -20,7 +20,7 @@ const cfg = loadConfig()
 const files = new Set(listFiles(out))
 const problems = []
 
-const required = ['index.html', '404.html']
+const required = ['licenses.txt', 'index.html', '404.html']
 const react = ['index.html']
 for (const [id, e] of Object.entries(cfg.extensions || {})) {
   required.push(`${id}/index.html`, `${id}/privacy.html`, `${id}/support.html`, `${id}/icon.png`)
@@ -47,6 +47,8 @@ for (const rel of files) {
   if (/\bTODO\b|<!-- 템플릿:/.test(s)) problems.push(`${rel}: 고치지 않은 템플릿 문구`)
   if (/<script(?![^>]*\bsrc=)[^>]*>\s*\S/i.test(s))
     problems.push(`${rel}: 인라인 <script> (CSP 차단)`)
+  for (const [a] of s.matchAll(/<a\s[^>]*href="https?:[^>]*>/gi))
+    if (!a.includes('target="_blank"')) problems.push(`${rel}: 새 창으로 안 열리는 외부 링크 ${a}`)
   if (/\sstyle\s*=\s*["']/i.test(s)) problems.push(`${rel}: style="" 속성 (CSP 차단)`)
   for (const [, ref] of s.matchAll(/\b(?:src|href)=["'](\/[^"'#?]*)/g)) {
     const target = ref.endsWith('/') ? ref.slice(1) + 'index.html' : ref.slice(1)

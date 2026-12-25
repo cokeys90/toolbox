@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { config } from './config'
-import { Footer, Layout, Mail } from './Layout'
+import { Footer, Layout, Link, Mail } from './Layout'
 
 /** 확장 소개 페이지 공통 틀: 상단 메뉴, 아이콘·이름, 설치 버튼, 문의 */
 export function ExtensionPage(p: { id: string; lead: string; children: ReactNode }) {
@@ -25,9 +25,9 @@ export function ExtensionPage(p: { id: string; lead: string; children: ReactNode
 
       <div className="mt-6 mb-2 flex flex-wrap gap-2.5">
         {ext.storeUrl ? (
-          <a className={btn.primary} href={ext.storeUrl}>
+          <Link className={btn.primary} href={ext.storeUrl}>
             Chrome 웹 스토어에서 설치
-          </a>
+          </Link>
         ) : (
           <a
             className={`${btn.primary} opacity-55`}

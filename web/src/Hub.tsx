@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { config } from './config'
-import { Footer, Layout, Mail } from './Layout'
+import { Footer, Layout, Mail, Link } from './Layout'
 
 const { site } = config
 
@@ -47,7 +47,7 @@ const categories = [ALL, ...new Set(items.map((i) => i.category))]
 /** 대표 이미지가 카드를 채우고 글은 그 위에 얹힘. featured 는 두 칸, 두 칸 화면에서 혼자 남는 마지막 카드도 두 칸 */
 function PosterCard({ item, featured }: { item: Item; featured: boolean }) {
   return (
-    <a
+    <Link
       href={item.href}
       className={`group relative isolate flex h-[400px] flex-col justify-end overflow-hidden rounded-3xl bg-fg text-white no-underline shadow-lg shadow-fg/15 transition-shadow duration-300 hover:shadow-2xl hover:shadow-fg/30 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand lg:h-[460px] ${featured ? 'sm:col-span-2' : 'sm:max-lg:last:even:col-span-2'}`}
     >
@@ -88,7 +88,7 @@ function PosterCard({ item, featured }: { item: Item; featured: boolean }) {
           </span>
         </div>
       </div>
-    </a>
+    </Link>
   )
 }
 
@@ -125,11 +125,12 @@ export default function Hub() {
 
       <Footer>
         <span>
-          소스 코드: <a href={site.repo}>{site.repo}</a>
+          소스 코드: <Link href={site.repo}>{site.repo}</Link>
         </span>
         <span>
           문의: <Mail />
         </span>
+        <a href="/licenses.txt">오픈소스 고지</a>
       </Footer>
     </Layout>
   )
