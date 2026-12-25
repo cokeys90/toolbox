@@ -47,10 +47,10 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 ## 명령어
 
 - `npm run dev` — 개발 서버 (`web/` React 페이지 + `site/` 정적 파일)
-- `npm run check` — JS 문법 + manifest 규칙 + `tsc -p web` + `eslint .`
+- `npm run check` — JS 문법 + manifest 규칙 + `tsc -p web` + `eslint .` + `prettier --check .`
 - `npm test` — `kit/`·`web/` 의 `*.test.mjs` (`node --test`)
 - `npm run verify` — check + test + `build:strict` + `verify-dist.mjs`(필수 페이지·자리표시자·CSP 위반·깨진 참조). push 전과 CI에서 이것 하나로 판정
-- 린트·포맷: ESLint(flat config, `web/`·`vite.config.ts` 대상) + Prettier. 커밋 때 lint-staged가 `eslint --fix`·`prettier --write` 실행
+- 린트·포맷: ESLint(flat config, `web/`·`kit/`·`vite.config.ts` 대상) + Prettier. 커밋 때 lint-staged가 `eslint --fix`·`prettier --write` 실행
 - TypeScript는 6.0에 둔다. 7(네이티브)은 typescript-eslint가 아직 지원하지 않음 (peer `<6.1`)
 - `npm run build` — `vite build`(web/ + site/ 복사) 후 `build-site.mjs`가 정적 페이지 자리표시자를 채움 → `dist/site/`. `--strict` 는 예시 값이 남아 있으면 실패 (live 배포에서 사용)
 - `npm run pack:ext <id> [--bump patch|minor|major]` — 스토어 업로드 zip
@@ -58,12 +58,12 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 
 ## 검사 단계 (main push = 바로 운영 배포)
 
-| 단계    | 무엇                                                                | 어디                                                |
-| ------- | ------------------------------------------------------------------- | --------------------------------------------------- |
-| 커밋    | 바뀐 파일만 `eslint --fix` + `prettier`                             | `.husky/pre-commit` (lint-staged)                   |
-| push 전 | `npm run verify`                                                    | `.husky/pre-push`                                   |
-| CI      | `npm ci` → `npm run verify` 통과해야 배포 (PR 미리보기도 같은 기준) | `.github/workflows/`                                |
-| 배포 후 | 운영 주소 주요 페이지 200 + 이번 빌드 JS가 반영됐는지               | `kit/scripts/smoke-live.mjs` (live 워크플로 마지막) |
+| 단계    | 무엇                                                                                                  | 어디                                                |
+| ------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| 커밋    | 바뀐 파일만 `eslint --fix` + `prettier`                                                               | `.husky/pre-commit` (lint-staged)                   |
+| push 전 | `npm run verify`                                                                                      | `.husky/pre-push`                                   |
+| CI      | `npm ci` → `npm audit`(높음·심각이면 중단) → `npm run verify` 통과해야 배포 (PR 미리보기도 같은 기준) | `.github/workflows/`                                |
+| 배포 후 | 운영 주소 주요 페이지 200 + 이번 빌드 JS가 반영됐는지                                                 | `kit/scripts/smoke-live.mjs` (live 워크플로 마지막) |
 
 - 훅을 `--no-verify` 로 건너뛰지 않는다. 실패하면 원인을 고친다
 - 새 페이지 종류나 CSP에 걸릴 만한 것을 넣으면 `verify-dist.mjs` 점검 항목도 같이 늘린다
@@ -95,7 +95,10 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 - 파일: `prices.ts`(계산, 테스트 있음), `store.ts`(Firestore REST 읽기, 브라우저에 10분 저장), `TrendChart.tsx`·`SeasonCompare.tsx`(SVG 그래프), `poe2.css`(색 토큰)
 - 디자인: 상자 없이 숫자와 선만(Tremor 배치 참고, 코드는 가져오지 않음). 대표 화폐 칸을 누르면 제자리에서 2×2로 커지고 나머지가 밀려난다(`slideTiles`: 배치를 한 번에 바꾸고 transform·opacity 로만 움직임. View Transitions는 크기를 매 프레임 다시 계산해 버벅거려 쓰지 않음). 처음에는 디바인이 펼쳐져 있어 3초 안에 읽힌다. 등락은 전일이 아니라 24시간 전과 비교하고 차이(엑잘)와 %를 같이 쓴다. 상승 초록, 하락 파랑. 강조색(`--brand`)은 이번 시즌 선과 링크에만 쓰고, 비교 시즌은 검정, 나머지 시즌은 회색
 - 칸 순서는 끌어서 바꾸고 `localStorage` `poe2:order` 에만 저장한다(`order.ts`, `slide.ts`). 펼친 칸(`open`)과 순서(`order`)는 따로 관리해 펼쳐도 순서가 바뀌지 않는다
+- 많이 움직인 화폐(`prices.ts` 의 `movers`): 수집할 때 24시간 전 묶음을 하나 더 받아 `market.before` 에 같은 시장의 그때 거래량을 넣는다. 거래가 적으면 값이 몇 배씩 튀므로 지금과 24시간 전 모두 1시간에 100디바인어치, 20개 이상 거래된 품목만 보여 준다
 - 화폐 아이콘은 `Icon.tsx` 에 직접 그린 SVG만 쓴다. 게임 이미지는 GGG 약관상 서면 승인 없이 복제·변형할 수 없어, 필터를 씌우거나 따라 그린 것도 넣지 않는다
+- 가격 기준은 엑잘·카오스 둘. 카오스 값은 환산하지 않고 실제 카오스 시장 값(`trend.chaos`, `history.json` 의 `chaos`)을 쓴다. 환산하면 목록 값과 몇 %씩 어긋난다. 추이에 넣는 값을 바꾸면 `poe2-collect.yml` 을 시즌 시작 시각(`from`)으로 한 번 실행해 다시 채운다
+- 단어 앞 글자를 이어 쓴 말(빛징, 완쥬)은 `prices.ts` 의 `search` 가 저절로 찾는다. 규칙으로 안 되는 말만 `aliases.ts` 에 넣는다
 - 검색 줄임말은 `aliases.ts` 에만 넣고 화면에는 보이지 않는다. 이름에 이미 들어 있는 말은 넣지 않는다
 - 분류 태그는 `category.ts` 가 식별자로 가린다. 이름은 한국 공식 거래소(`poe.kakaogames.com/api/trade2/data/static`) 분류를 따른다. 새 시즌에 품목이 늘면 그 목록과 비교해 규칙을 고친다
 - 목록 정렬은 머리글을 누를 때마다 큰 순서 → 작은 순서 → 원래 순서(거래액)

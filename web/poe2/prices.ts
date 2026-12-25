@@ -7,8 +7,17 @@ export type Market = {
   pairs: number[]
   /** pairs 와 같은 순서의 [최저, 최고]. 예전에 저장된 시세에는 없음 */
   ranges?: number[]
+  /** pairs 와 같은 순서의 24시간 전 [a 거래량, b 거래량]. 거래가 없었으면 0 */
+  before?: number[]
 }
-export type Trend = { ids: string[]; hours: number[]; prices: (number | null)[][] }
+export type Trend = {
+  ids: string[]
+  hours: number[]
+  /** 엑잘티드 오브 기준 */
+  prices: (number | null)[][]
+  /** 카오스 오브 기준. 카오스 자리에는 엑잘티드 오브의 값이 들어 있음 */
+  chaos?: (number | null)[][]
+}
 /** 품목 하나를 기준 화폐 하나와 직접 거래한 시장 */
 export type Deal = {
   base: string
@@ -20,6 +29,8 @@ export type Deal = {
   amount: number
   /** 최근 1시간 최저·최고 비율. price 와 같은 단위 */
   range?: [low: number, high: number]
+  /** 24시간 전 같은 시장의 엑잘티드 값과 거래 개수 */
+  before?: { exalted: number; amount: number }
 }
 /** deals 는 거래액이 큰 시장부터 */
 export type Item = { id: string; name: string; english: string; deals: Deal[] }
@@ -32,7 +43,7 @@ export const BASES = [EXALTED, DIVINE, CHAOS]
 const tradedValue = (i: Item) => i.deals.reduce((sum, d) => sum + d.exalted * d.amount, 0)
 
 /** 엑잘티드·디바인·카오스와 직접 거래된 품목 목록. 거래액이 큰 순서 */
-export function itemList({ items, pairs, ranges }: Market): Item[] {
+export function itemList({ items, pairs, ranges, before }: Market): Item[] {
   const list: Item[] = items.map(([id, name, english = '']) => ({
     id,
     name,
@@ -41,24 +52,46 @@ export function itemList({ items, pairs, ranges }: Market): Item[] {
   }))
   // 디바인·카오스를 엑잘티드로 바꾸는 환율. 직접 거래가 없으면 그 시장은 뺌
   const rates: Record<string, number> = { [EXALTED]: 1 }
+  const oldRates: Record<string, number> = { [EXALTED]: 1 }
   type Range = Deal['range']
   const each = (
-    fn: (item: Item, base: Item, amount: number, paid: number, range: Range) => void,
+    fn: (
+      item: Item,
+      base: Item,
+      amount: number,
+      paid: number,
+      range: Range,
+      old: [amount: number, paid: number],
+    ) => void,
   ) => {
     for (let i = 0; i < pairs.length; i += 4) {
       const [a, b, x, y] = pairs.slice(i, i + 4)
       const [low, high] = ranges?.slice(i / 2, i / 2 + 2) ?? []
-      fn(list[a], list[b], x, y, low ? [low, high] : undefined)
-      fn(list[b], list[a], y, x, low ? [1 / high, 1 / low] : undefined)
+      const [ox = 0, oy = 0] = before?.slice(i / 2, i / 2 + 2) ?? []
+      fn(list[a], list[b], x, y, low ? [low, high] : undefined, [ox, oy])
+      fn(list[b], list[a], y, x, low ? [1 / high, 1 / low] : undefined, [oy, ox])
     }
   }
-  each((item, base, amount, paid) => {
-    if (base.id === EXALTED && BASES.includes(item.id)) rates[item.id] = paid / amount
+  each((item, base, amount, paid, _, [oldAmount, oldPaid]) => {
+    if (base.id !== EXALTED || !BASES.includes(item.id)) return
+    rates[item.id] = paid / amount
+    if (oldAmount) oldRates[item.id] = oldPaid / oldAmount
   })
-  each((item, base, amount, paid, range) => {
+  each((item, base, amount, paid, range, [oldAmount, oldPaid]) => {
     if (!BASES.includes(base.id) || !rates[base.id]) return
     const price = paid / amount
-    item.deals.push({ base: base.id, price, exalted: price * rates[base.id], amount, range })
+    const old =
+      oldAmount && oldRates[base.id]
+        ? { exalted: (oldPaid / oldAmount) * oldRates[base.id], amount: oldAmount }
+        : undefined
+    item.deals.push({
+      base: base.id,
+      price,
+      exalted: price * rates[base.id],
+      amount,
+      range,
+      before: old,
+    })
   })
   for (const i of list) i.deals.sort((a, b) => b.exalted * b.amount - a.exalted * a.amount)
   return list.filter((i) => i.deals.length).sort((a, b) => tradedValue(b) - tradedValue(a))
@@ -66,6 +99,41 @@ export function itemList({ items, pairs, ranges }: Market): Item[] {
 
 /** 최근 1시간에 세 시장에서 거래된 개수 */
 export const amountOf = (i: Item) => i.deals.reduce((n, d) => n + d.amount, 0)
+
+export type Move = { item: Item; now: number; before: number; change: number }
+
+// 거래가 적으면 한두 명의 거래로 값이 몇 배씩 튐. 실제 시세로 비교해 정함 (2026-12-25)
+const MOVE_DIVINES = 100
+const MOVE_AMOUNT = 20
+
+/**
+ * 24시간 동안 가장 많이 오른 품목과 내린 품목. 시장마다 값이 달라 거래가 가장 큰 같은 시장끼리 비교.
+ * 지금과 24시간 전 모두 1시간에 100디바인어치, 20개 이상 거래된 품목만
+ */
+export function movers(items: Item[], count = 5): { up: Move[]; down: Move[] } {
+  const divine = items.find((i) => i.id === DIVINE)?.deals.find((d) => d.base === EXALTED)?.price
+  if (!divine) return { up: [], down: [] }
+  const moves = items.flatMap((item): Move[] => {
+    let best = MOVE_DIVINES * divine
+    let move: Move | null = null
+    for (const { exalted: now, amount, before } of item.deals) {
+      if (!before || Math.min(amount, before.amount) < MOVE_AMOUNT) continue
+      const value = Math.min(now * amount, before.exalted * before.amount)
+      if (value < best) continue
+      best = value
+      move = { item, now, before: before.exalted, change: now / before.exalted - 1 }
+    }
+    return move ? [move] : []
+  })
+  moves.sort((a, b) => b.change - a.change)
+  return {
+    up: moves.filter((m) => m.change > 0).slice(0, count),
+    down: moves
+      .filter((m) => m.change < 0)
+      .slice(-count)
+      .reverse(),
+  }
+}
 
 /** by 는 기준 화폐 id(그 시장의 가격) 또는 'amount'(거래량) */
 export type Sort = { by: string; up: boolean } | null
@@ -82,11 +150,20 @@ export function sortItems(items: Item[], sort: Sort): Item[] {
   })
 }
 
+/** 단어 앞부분만 이어 쓴 말. "빛의 징조" 는 빛징, "완벽한 쥬얼러 오브" 는 완쥬. 단어는 건너뛰어도 됨 */
+const shortened = (q: string, words: string[]): boolean =>
+  !q ||
+  words.some((w, i) => {
+    for (let n = 1; n <= q.length && w[n - 1] === q[n - 1]; n++)
+      if (shortened(q.slice(n), words.slice(i + 1))) return true
+    return false
+  })
+
 const squash = (s: string) => s.toLowerCase().replace(/\s/g, '')
 
 /**
  * 한글 이름, 영어 이름, 줄임말로 찾음. 띄어쓰기는 무시하고 "완벽 엑잘"처럼 일부만 나눠 적어도 됨.
- * 줄임말과 똑같으면 맨 앞에 둠
+ * 줄임말과 똑같으면 맨 앞에 두고, 아무것도 없으면 단어 앞 글자를 이어 쓴 말(빛징)로 찾음
  */
 export function search(items: Item[], query: string) {
   const q = squash(query)
@@ -104,11 +181,14 @@ export function search(items: Item[], query: string) {
     )
       rest.push(i)
   }
-  return [...exact, ...rest]
+  if (exact.length || rest.length || q.length < 2) return [...exact, ...rest]
+  return items.filter((i) =>
+    [i.name, i.english].some((name) => shortened(q, name.toLowerCase().split(/\s+/))),
+  )
 }
 
 export function format(n: number) {
-  const digits = n >= 1000 ? 0 : n >= 10 ? 1 : 2
+  const digits = n >= 1000 ? 0 : n >= 10 ? 1 : n >= 0.1 ? 2 : 3
   return n.toLocaleString('ko-KR', { maximumFractionDigits: digits })
 }
 
@@ -140,6 +220,8 @@ export type PastSeason = {
   version: string
   league: string
   prices: Record<string, (number | null)[]>
+  /** 브라우저에 남은 예전 파일에는 없음 */
+  chaos?: Record<string, (number | null)[]>
 }
 
 /** 이번 시즌을 지난 시즌과 같은 기준(시작부터 24시간씩, 가운데 값)으로 바꿈 */

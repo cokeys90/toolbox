@@ -23,9 +23,9 @@ test('거래가 없는 시장은 빼고 리그별로 모음', () => {
 
 test('가격은 시장의 앞뒤 순서와 관계없이 1개당 엑잘티드', () => {
   const id = 'Currency/CurrencyModValues'
-  assert.equal(D.priceInExalted([[id, D.EXALTED, 2, 600]], id), 300)
-  assert.equal(D.priceInExalted([[D.EXALTED, id, 600, 2]], id), 300)
-  assert.equal(D.priceInExalted([], id), null)
+  assert.equal(D.priceIn([[id, D.EXALTED, 2, 600]], id, D.EXALTED), 300)
+  assert.equal(D.priceIn([[D.EXALTED, id, 600, 2]], id, D.EXALTED), 300)
+  assert.equal(D.priceIn([], id, D.EXALTED), null)
 })
 
 test('새 시즌은 이전 시즌보다 거래가 적어도 바로 바뀜', () => {
@@ -77,4 +77,31 @@ test('최신 시세는 품목 번호로 줄이고 이름이 없으면 id 끝부�
     ['x/C', 'C', 'C'],
   ])
   assert.deepEqual(m.pairs, [0, 1, 1, 2, 1, 2, 3, 4])
+})
+
+test('24시간 전 거래를 같은 순서로 붙이고 없던 시장은 0', () => {
+  const pairs = [
+    ['x/A', 'x/B', 1, 2],
+    ['x/B', 'x/C', 3, 4],
+  ]
+  assert.deepEqual(D.buildMarket(pairs, {}, [['x/B', 'x/C', 7, 8]]).before, [0, 0, 7, 8])
+  assert.equal('before' in D.buildMarket(pairs, {}), false)
+})
+
+test('카오스 기준 추이는 실제 카오스 시장 값이고 카오스 자리에는 엑잘티드 값', () => {
+  const t = D.emptyTrend()
+  const divine = 'Currency/CurrencyModValues'
+  D.appendTrend(t, 3600, [
+    [divine, D.EXALTED, 1, 300],
+    [divine, D.CHAOS, 1, 24],
+    [D.EXALTED, D.CHAOS, 100, 8],
+  ])
+  assert.deepEqual(
+    [t.prices[0], t.chaos[0], t.prices[1], t.chaos[1]],
+    [[300], [24], [12.5], [0.08]],
+  )
+  // 카오스 값을 쌓기 전에 만든 추이도 그대로 이어감
+  const old = { ids: [divine], hours: [], prices: [[]] }
+  D.appendTrend(old, 3600, [[divine, D.EXALTED, 1, 300]])
+  assert.deepEqual(old, { ids: [divine], hours: [3600], prices: [[300]] })
 })

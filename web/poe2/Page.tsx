@@ -10,12 +10,14 @@ import {
   change24h,
   format,
   itemList,
+  movers,
   ratio,
   search,
   seasonDays,
   sortItems,
   trendPoints,
   type Item,
+  type Move,
   type PastSeason,
   type Sort,
   type Trend,
@@ -41,6 +43,8 @@ const VIEWS: { label: string; value: View }[] = [
 // 수집이 이만큼 밀리면 알림. 1시간 묶음이 끝난 뒤 받으므로 평소에도 1~2시간 전 값
 const LATE_MS = 4 * 3600_000
 const ROWS = 20
+const UNITS = [EXALTED, CHAOS].map((value) => ({ label: `${SHORT[value]} 기준`, value }))
+const BASE_KEY = 'poe2:base'
 
 type State =
   { status: 'loading' | 'error' } | { status: 'ready'; data: Snapshot; notice: string | null }
@@ -127,7 +131,10 @@ export default function Page() {
 /** 대표 화폐 하나를 그리는 데 필요한 값. 시세를 받았을 때 한 번만 계산 */
 type Major = {
   id: string
+  /** 칸에 보이는 화폐. 카오스 기준이면 카오스 칸에 엑잘티드 오브가 들어감 */
+  shown: string
   name: string
+  unit: string
   now: number | null
   before: number | null
   spark: string
@@ -135,30 +142,42 @@ type Major = {
 }
 
 function Dashboard({ data }: { data: Snapshot }) {
-  const { trend } = data
   const items = useMemo(() => itemList(data.market), [data])
+  const [base, setBase] = useState(loadBase)
+  const inChaos = base === CHAOS && !!data.trend.chaos
+  const trend = useMemo(
+    () => (inChaos ? { ...data.trend, prices: data.trend.chaos! } : data.trend),
+    [data, inChaos],
+  )
   const majors = useMemo(
     () =>
       trend.ids.map((id): Major => {
-        const name = id === DIVINE ? SHORT[id] : items.find((x) => x.id === id)?.name
+        const shown = inChaos && id === CHAOS ? EXALTED : id
+        const name = id === DIVINE ? SHORT[id] : items.find((x) => x.id === shown)?.name
         const { now, before } = change24h(trend, id)
         return {
           id,
+          shown,
           name: name ?? id.split('/').pop()!,
+          unit: SHORT[inChaos ? CHAOS : EXALTED],
           now,
           before,
           spark: sparkPath(trend, id),
           days: seasonDays(trend, id),
         }
       }),
-    [trend, items],
+    [trend, items, inChaos],
   )
   const [open, setOpen] = useState<string | null>(DIVINE)
   const [order, setOrder] = useState(() => loadOrder(trend.ids))
   // 다른 화폐를 펼쳐도 고른 그래프와 비교 시즌이 유지되게 여기서 관리
   const [view, setView] = useState<View>('compare')
   const [season, setSeason] = useState('')
-  const [past, setPast] = useState<PastSeason[]>([])
+  const [history, setPast] = useState<PastSeason[]>([])
+  const past = useMemo(
+    () => (inChaos ? history.map((s) => ({ ...s, prices: s.chaos ?? {} })) : history),
+    [history, inChaos],
+  )
   const grid = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -191,7 +210,20 @@ function Dashboard({ data }: { data: Snapshot }) {
 
   return (
     <>
-      <section aria-label="대표 화폐와 접속자" className="mt-6">
+      <section aria-label="대표 화폐와 접속자" className="mt-3">
+        {data.trend.chaos && (
+          <div className="mb-4">
+            <Tabs
+              label="가격 기준 화폐"
+              options={UNITS}
+              value={base}
+              onChange={(next) => {
+                setBase(next)
+                saveBase(next)
+              }}
+            />
+          </div>
+        )}
         <div
           ref={grid}
           className="grid grid-flow-dense auto-rows-[208px] grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:auto-rows-[200px] lg:grid-cols-5 lg:gap-x-8"
@@ -214,9 +246,10 @@ function Dashboard({ data }: { data: Snapshot }) {
                         />
                       ) : (
                         <TrendChart
-                          key={view}
+                          key={`${view}${base}`}
                           points={trendPoints(trend, m.id, view)}
                           name={m.name}
+                          unit={m.unit}
                         />
                       )}
                     </div>
@@ -240,6 +273,8 @@ function Dashboard({ data }: { data: Snapshot }) {
         )}
       </section>
 
+      <Movers items={items} />
+
       <PriceTable items={items}>
         <Prompts data={data} items={items} />
       </PriceTable>
@@ -247,16 +282,24 @@ function Dashboard({ data }: { data: Snapshot }) {
   )
 }
 
+function loadBase() {
+  try {
+    return localStorage.getItem(BASE_KEY) === CHAOS ? CHAOS : EXALTED
+  } catch {
+    return EXALTED
+  }
+}
+function saveBase(base: string) {
+  try {
+    localStorage.setItem(BASE_KEY, base)
+  } catch {
+    // 저장이 막힌 브라우저에서는 이번 방문 동안만 유지
+  }
+}
+
 /** 24시간 전 시세와의 차이. 큰 칸에서는 단위와 24시간 전 값까지 보여 줌 */
-function Change({
-  now,
-  before,
-  open,
-}: {
-  now: number | null
-  before: number | null
-  open: boolean
-}) {
+function Change({ major, open }: { major: Major; open: boolean }) {
+  const { now, before, unit } = major
   if (now === null || !before) return null
   const rounded = Math.round((now / before - 1) * 1000) / 10
   const [mark, word, color] =
@@ -271,9 +314,9 @@ function Change({
         <span aria-hidden="true">{mark} </span>
         <span className="sr-only">24시간 전보다 {word} </span>
         {format(Math.abs(now - before))}
-        {open && '엑잘'} ({Math.abs(rounded)}%)
+        {open && unit} ({Math.abs(rounded)}%)
       </span>
-      {open && <span className="ml-2 text-muted">24시간 전 {format(before)}엑잘</span>}
+      {open && <span className="ml-2 text-muted">24시간 전 {format(before)}</span>}
     </span>
   )
 }
@@ -287,16 +330,16 @@ type TileProps = {
 
 /** 대표 화폐 한 칸. 누르면 그 자리에서 가로세로 두 칸씩(4칸)으로 커짐 */
 const Tile = memo(function Tile({ major, open, onToggle, children }: TileProps) {
-  const { id, name, now, before, spark } = major
+  const { id, shown, name, unit, now, spark } = major
   const value = (
     <span
       className={`flex w-full ${open ? 'mt-1 flex-col gap-y-1.5' : 'mt-0.5 items-baseline justify-between gap-x-2'}`}
     >
       <b className={open ? 'text-5xl leading-none font-extrabold tracking-tight' : 'text-xl'}>
         {now === null ? '-' : format(now)}
-        {open && <span className="ml-2 text-xl tracking-normal">엑잘</span>}
+        {open && <span className="ml-2 text-xl tracking-normal">{unit}</span>}
       </b>
-      <Change now={now} before={before} open={open} />
+      <Change major={major} open={open} />
     </span>
   )
   return (
@@ -311,14 +354,14 @@ const Tile = memo(function Tile({ major, open, onToggle, children }: TileProps) 
         className={`flex cursor-pointer touch-manipulation flex-col text-left select-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand ${open ? 'shrink-0' : 'min-h-0 flex-1'}`}
       >
         <span className={`flex w-full items-center ${open ? 'gap-x-4' : 'gap-x-1.5'}`}>
-          <Icon id={id} className={open ? 'size-16' : 'size-6 sm:size-7'} />
+          <Icon id={shown} className={open ? 'size-16' : 'size-6 sm:size-7'} />
           <span className="min-w-0 flex-1">
             <span className={`block truncate text-sm ${open ? 'font-semibold' : 'text-muted'}`}>
               {name}
               {open && ' 1개 '}
-              {open && <Tag id={id} />}
+              {open && <Tag id={shown} />}
             </span>
-            {!open && <Tag id={id} />}
+            {!open && <Tag id={shown} />}
             {open && value}
           </span>
         </span>
@@ -363,6 +406,63 @@ const Tag = ({ id }: { id: string }) => (
     {category(id)}
   </span>
 )
+
+/** 24시간 동안 가장 많이 오르고 내린 품목. 24시간 전 시세가 없으면 보이지 않음 */
+function Movers({ items }: { items: Item[] }) {
+  const { up, down } = useMemo(() => movers(items), [items])
+  if (!up.length && !down.length) return null
+  return (
+    <section aria-labelledby="movers" className="mt-14">
+      <h2 id="movers" className="text-xl font-bold">
+        24시간 동안 많이 움직인 화폐
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        거래가 적으면 값이 쉽게 튀어서, 1시간에 100디바인어치 넘게 거래된 화폐만 골랐어요.
+      </p>
+      <div className="mt-6 grid gap-x-12 gap-y-9 lg:grid-cols-2">
+        <MoveList title="많이 올랐어요" mark="▲" color="text-up" moves={up} />
+        <MoveList title="많이 내렸어요" mark="▼" color="text-down" moves={down} />
+      </div>
+    </section>
+  )
+}
+
+type MoveListProps = { title: string; mark: string; color: string; moves: Move[] }
+
+function MoveList({ title, mark, color, moves }: MoveListProps) {
+  return (
+    <div>
+      <h3 className={`font-bold ${color}`}>
+        <span aria-hidden="true">{mark} </span>
+        {title}
+      </h3>
+      {moves.length ? (
+        <ol className="mt-2">
+          {moves.map(({ item, now, before, change }) => (
+            <li key={item.id} className="flex items-center gap-x-3 border-t border-line py-3">
+              <Icon id={item.id} className="size-8 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  {item.name} <Tag id={item.id} />
+                </span>
+                <span className="block text-sm text-muted tabular-nums">
+                  {format(before)} <span aria-hidden="true">→</span>
+                  <span className="sr-only">엑잘에서</span> {format(now)}엑잘
+                </span>
+              </span>
+              <b className={`text-2xl font-extrabold tracking-tight tabular-nums ${color}`}>
+                <span className="sr-only">{change > 0 ? '오름' : '내림'} </span>
+                {format(Math.round(Math.abs(change) * 100))}%
+              </b>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 border-t border-line py-3 text-sm text-muted">해당하는 화폐가 없어요.</p>
+      )}
+    </div>
+  )
+}
 
 const COLUMNS = [
   ...BASES.map((b) => ({ by: b, label: SHORT[b] })),

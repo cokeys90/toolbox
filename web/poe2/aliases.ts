@@ -9,7 +9,7 @@ export const ALIASES: Record<string, string[]> = {
   'Currency/CurrencyRerollRare': ['카옵', '카오스'],
   'Currency/CurrencyAddModToRare3': ['완엑', '퍼엑'],
   'Currency/CurrencyAddModToRare2': ['상엑'],
-  'Currency/CurrencyRerollRare3': ['완카', '퍼카'],
+  'Currency/CurrencyRerollRare3': ['완카', '완카옵', '퍼카'],
   'Currency/CurrencyRerollRare2': ['상카'],
   'Currency/CurrencyRemoveMod': ['어눌', '어널'],
   'Currency/CurrencyUpgradeRandomly': ['찬스'],

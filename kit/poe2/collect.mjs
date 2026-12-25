@@ -5,7 +5,7 @@
  * - 저장된 next 시각부터 GGG 1시간 묶음을 차례로 받아 밀린 시간까지 채움
  * - 저장: Firestore poe2/current (최신 시세, 접속자), poe2/current/seasons/<시즌> (추이). 한 번에 커밋해 반쯤 저장되는 일이 없음
  * - --dry: Firestore 대신 폴더의 JSON 파일을 읽고 씀 (키 없이 시험용)
- * - 처음 한 번은 --from 이 필요. 저장된 값이 있으면 --from 은 무시
+ * - 처음 한 번은 --from 이 필요. 저장된 값이 있을 때 --from 을 주면 이번 시즌 추이를 그 시각부터 새로 만듦(추이에 넣는 값을 바꿨을 때)
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -68,7 +68,8 @@ const CURRENT = 'poe2/current'
 const seasonPath = (id) => `${CURRENT}/seasons/${id}`
 
 const saved = await db.get(CURRENT)
-const state = saved ? JSON.parse(saved.state) : { league: null, seen: [], next: startFrom() }
+const state =
+  saved && !args.from ? JSON.parse(saved.state) : { league: null, seen: [], next: startFrom() }
 const market = saved?.market ? JSON.parse(saved.market) : null
 
 function startFrom() {
@@ -108,7 +109,7 @@ while (count < MAX_HOURS) {
   if (pairs) {
     const id = D.seasonId(state.league, hour)
     if (!seasons[id]) {
-      const doc = await db.get(seasonPath(id))
+      const doc = args.from ? null : await db.get(seasonPath(id))
       seasons[id] = { league: state.league, trend: doc ? JSON.parse(doc.trend) : D.emptyTrend() }
     }
     D.appendTrend(seasons[id].trend, hour, pairs)
@@ -118,10 +119,22 @@ while (count < MAX_HOURS) {
   count++
 }
 
+// 24시간 전 같은 시즌의 거래. 등락을 보여 주는 용도라 못 받아도 시세 저장은 막지 않음
+async function dayBefore({ hour, season }) {
+  const old = hour - 24 * HOUR
+  if (D.seasonId(state.league, old) !== season) return undefined
+  try {
+    const digest = await getJSON(CX + old, { allow404: true })
+    return digest ? D.tradedByLeague(digest).get(state.league) : undefined
+  } catch (e) {
+    console.warn(`⚠ 24시간 전 시세를 못 받음: ${e.message}`)
+  }
+}
+
 // 2. 문서 만들기
 const docs = {}
 for (const [id, s] of Object.entries(seasons))
-  // shortcut: 시즌 추이를 문서 하나에 시간별로 저장(한 시즌 약 200KB), 문서가 500KB를 넘으면 오래된 구간을 하루 단위로 줄이기
+  // shortcut: 시즌 추이를 문서 하나에 시간별로 저장(한 시즌 약 400KB), 문서가 700KB를 넘으면 오래된 구간을 하루 단위로 줄이기
   docs[seasonPath(id)] = {
     league: s.league,
     start: s.trend.hours[0],
@@ -145,7 +158,7 @@ if (latest) {
   current.league = state.league
   current.season = latest.season
   current.hour = latest.hour
-  current.market = JSON.stringify(D.buildMarket(latest.pairs, names))
+  current.market = JSON.stringify(D.buildMarket(latest.pairs, names, await dayBefore(latest)))
 }
 
 // 접속자 수는 실패해도 시세 저장을 막지 않음

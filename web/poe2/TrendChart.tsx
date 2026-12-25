@@ -10,7 +10,8 @@ const date = (h: number) =>
   new Date(h * 1000).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })
 const clock = (h: number) => `${new Date(h * 1000).getHours()}시`
 
-export function TrendChart({ points, name }: { points: Point[]; name: string }) {
+export function TrendChart(p: { points: Point[]; name: string; unit: string }) {
+  const { points, name, unit } = p
   const [box, width] = useWidth()
   const [active, setActive] = useState<number | null>(null)
 
@@ -18,7 +19,7 @@ export function TrendChart({ points, name }: { points: Point[]; name: string }) 
   if (known.length < 2)
     return (
       <div ref={box} className="grid h-49 place-items-center text-sm text-muted">
-        이 기간에는 엑잘티드 오브와 거래한 기록이 부족해요.
+        이 기간에는 거래한 기록이 부족해요.
       </div>
     )
 
@@ -81,7 +82,7 @@ export function TrendChart({ points, name }: { points: Point[]; name: string }) 
           height={H}
           role="img"
           tabIndex={0}
-          aria-label={`${name} 1개 값, 엑잘티드 오브 기준. ${date(t0)} ${format(known[0].value)}에서 ${date(t1)} ${format(last.value)}. 가장 낮은 값 ${format(min)}, 가장 높은 값 ${format(max)}`}
+          aria-label={`${name} 1개 값, ${unit} 기준. ${date(t0)} ${format(known[0].value)}에서 ${date(t1)} ${format(last.value)}. 가장 낮은 값 ${format(min)}, 가장 높은 값 ${format(max)}`}
           className="block touch-pan-y rounded-sm text-xs outline-offset-4 focus-visible:outline-2 focus-visible:outline-brand"
           onPointerMove={move}
           onPointerDown={move}
@@ -153,7 +154,7 @@ export function TrendChart({ points, name }: { points: Point[]; name: string }) 
                 rx={4}
               />
               <text className="fill-fg text-sm font-bold" x={tipX! + 10} y={tipY! + 19}>
-                {format(at.value)} 엑잘
+                {format(at.value)} {unit}
               </text>
               <text className="fill-muted" x={tipX! + 10} y={tipY! + 36}>
                 {date(at.hour)} {clock(at.hour)}

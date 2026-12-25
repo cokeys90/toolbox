@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       from:
-        description: '처음 한 번만: 채우기 시작할 시각 (예: 2026-12-12T00:00Z)'
+        description: '추이를 처음부터 다시 채울 때만: 시즌 시작 시각 (예: 2026-12-12T00:00Z)'
         required: false
 
 permissions:

@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { ROOT } from '../scripts/lib.mjs'
-import { TREND_IDS, median, priceInExalted, tradedByLeague } from './digest.mjs'
+import { EXALTED, TREND_IDS, median, priceIn, priceInChaos, tradedByLeague } from './digest.mjs'
 
 // start: GGG 데이터에서 그 리그의 거래가 처음 나온 시각(UTC)
 const SEASONS = [
@@ -52,31 +52,38 @@ const jobs = seasons.flatMap((s) =>
     hour: sec(s.start) + (i * 6 + 3) * HOUR,
   })),
 )
-const samples = new Map() // '리그|화폐|날' → 값들
+const samples = new Map() // '기준|리그|화폐|날' → 값들
+const BASES = { prices: (pairs, id) => priceIn(pairs, id, EXALTED), chaos: priceInChaos }
 let next = 0
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (next < jobs.length) {
       const { s, day, hour } = jobs[next++]
       const pairs = tradedByLeague(await getDigest(hour)).get(s.league) ?? []
-      for (const id of TREND_IDS) {
-        const price = priceInExalted(pairs, id)
-        const key = `${s.league}|${id}|${day}`
-        if (price !== null) samples.set(key, [...(samples.get(key) ?? []), price])
-      }
+      for (const [base, priceOf] of Object.entries(BASES))
+        for (const id of TREND_IDS) {
+          const price = priceOf(pairs, id)
+          const key = `${base}|${s.league}|${id}|${day}`
+          if (price !== null) samples.set(key, [...(samples.get(key) ?? []), price])
+        }
     }
   }),
 )
 
-const out = seasons.map(({ version, league, days }) => ({
-  version,
-  league,
-  prices: Object.fromEntries(
+const daily = (base, { league, days }) =>
+  Object.fromEntries(
     TREND_IDS.map((id) => [
       id,
-      Array.from({ length: days }, (_, d) => median(samples.get(`${league}|${id}|${d}`) ?? [])),
+      Array.from({ length: days }, (_, d) =>
+        median(samples.get(`${base}|${league}|${id}|${d}`) ?? []),
+      ),
     ]),
-  ),
+  )
+const out = seasons.map((s) => ({
+  version: s.version,
+  league: s.league,
+  prices: daily('prices', s),
+  chaos: daily('chaos', s),
 }))
 fs.writeFileSync(path.join(ROOT, 'site/poe2/history.json'), JSON.stringify(out) + '\n')
 console.log(`✓ ${jobs.length}번 받아 시즌 ${out.length}개 저장`)

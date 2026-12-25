@@ -2,8 +2,9 @@
 
 const P = 'Metadata/Items/'
 export const EXALTED = 'Currency/CurrencyAddModToRare'
+export const CHAOS = 'Currency/CurrencyRerollRare'
 
-/** 추이를 저장하는 대표 화폐. 값은 모두 엑잘티드 오브 기준 */
+/** 추이를 저장하는 대표 화폐. 값은 엑잘티드 오브 기준과 카오스 오브 기준 두 가지 */
 export const TREND_IDS = [
   'Currency/CurrencyModValues', // 신성한 오브(디바인)
   'Currency/CurrencyRerollRare', // 카오스 오브
@@ -62,14 +63,16 @@ export function seasonId(league, hour, splits = SEASON_SPLITS) {
   return n ? `${slug}-${n + 1}` : slug
 }
 
-/** 1개 값(엑잘티드 기준). 그 시간에 직접 거래가 없으면 null */
-export function priceInExalted(pairs, id) {
+/** 1개 값(base 기준). 그 시간에 직접 거래가 없으면 null */
+export function priceIn(pairs, id, base) {
   for (const [a, b, x, y] of pairs) {
-    if (a === id && b === EXALTED) return round(y / x)
-    if (b === id && a === EXALTED) return round(x / y)
+    if (a === id && b === base) return round(y / x)
+    if (b === id && a === base) return round(x / y)
   }
   return null
 }
+/** 카오스 기준 값. 카오스 자신은 늘 1이라 그 자리에 엑잘티드 오브의 값을 둠 */
+export const priceInChaos = (pairs, id) => priceIn(pairs, id === CHAOS ? EXALTED : id, CHAOS)
 const round = (n) => Number(n.toPrecision(5))
 
 /** 가운데 값. 비어 있으면 null */
@@ -80,18 +83,30 @@ export function median(values) {
   return round(s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2)
 }
 
-export const emptyTrend = () => ({ ids: TREND_IDS, hours: [], prices: TREND_IDS.map(() => []) })
+export const emptyTrend = () => ({
+  ids: TREND_IDS,
+  hours: [],
+  prices: TREND_IDS.map(() => []),
+  chaos: TREND_IDS.map(() => []),
+})
 
 /** 추이에 한 시간을 덧붙임. 이미 들어간 시간이면 그대로 둠(재실행해도 안전) */
 export function appendTrend(trend, hour, pairs) {
   if (trend.hours.length && hour <= trend.hours.at(-1)) return
   trend.hours.push(hour)
   // 대표 화폐를 나중에 바꿔도 앞부분 길이가 맞게 저장된 ids 순서를 씀
-  trend.ids.forEach((id, i) => trend.prices[i].push(priceInExalted(pairs, id)))
+  trend.ids.forEach((id, i) => {
+    trend.prices[i].push(priceIn(pairs, id, EXALTED))
+    // 카오스 값을 쌓기 전에 시작한 추이에는 없음. --from 으로 다시 채우면 생김
+    trend.chaos?.[i].push(priceInChaos(pairs, id))
+  })
 }
 
-/** 최신 시세 전체. items 는 [id, 한글, 영어]. 쌍은 품목 번호로 줄여 평평한 배열 [a, b, a 거래량, b 거래량, ...]. ranges 는 같은 순서의 [최저, 최고, ...] */
-export function buildMarket(pairs, names) {
+/**
+ * 최신 시세 전체. items 는 [id, 한글, 영어]. 쌍은 품목 번호로 줄여 평평한 배열 [a, b, a 거래량, b 거래량, ...]. ranges 는 같은 순서의 [최저, 최고, ...].
+ * before 는 같은 순서의 24시간 전 [a 거래량, b 거래량, ...], 그때 거래가 없으면 0. 24시간 전 자료가 없으면 빠짐
+ */
+export function buildMarket(pairs, names, oldPairs) {
   const index = new Map()
   const at = (id) => index.get(id) ?? (index.set(id, index.size), index.size - 1)
   const flat = pairs.flatMap(([a, b, x, y]) => [at(a), at(b), x, y])
@@ -99,5 +114,10 @@ export function buildMarket(pairs, names) {
     const [ko = id.split('/').pop(), en = ko] = names[id] ?? []
     return [id, ko, en]
   })
-  return { items, pairs: flat, ranges: pairs.flatMap((p) => p.slice(4)) }
+  const market = { items, pairs: flat, ranges: pairs.flatMap((p) => p.slice(4)) }
+  if (oldPairs) {
+    const old = new Map(oldPairs.map(([a, b, x, y]) => [`${a} ${b}`, [x, y]]))
+    market.before = pairs.flatMap(([a, b]) => old.get(`${a} ${b}`) ?? [0, 0])
+  }
+  return market
 }

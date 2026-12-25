@@ -25,8 +25,8 @@ const by = Object.fromEntries(list.map((i) => [i.id, i]))
 
 test('시장마다 실제 비율과 엑잘티드 환산값을 따로 둠', () => {
   assert.deepEqual(by['x/A'].deals, [
-    { base: P.DIVINE, price: 2, exalted: 600, amount: 10, range: undefined },
-    { base: P.EXALTED, price: 900, exalted: 900, amount: 1, range: undefined },
+    { base: P.DIVINE, price: 2, exalted: 600, amount: 10, range: undefined, before: undefined },
+    { base: P.EXALTED, price: 900, exalted: 900, amount: 1, range: undefined, before: undefined },
   ])
   assert.equal(by['x/B'].deals[0].price, 0.01)
 })
@@ -122,4 +122,53 @@ test('눈금은 값 범위를 감쌈', () => {
     const t = P.ticks(a, b)
     assert.ok(t[0] <= a && t.at(-1) >= b && t.length <= 7, String(t))
   }
+})
+
+test('많이 움직인 화폐는 거래가 큰 같은 시장끼리 비교하고 거래가 적으면 뺌', () => {
+  const items = [
+    [P.DIVINE, 'd'],
+    [P.EXALTED, 'e'],
+    ...['up', 'down', 'thin', 'new'].map((n) => [n, n]),
+  ]
+  const rows = [
+    // [a, b, 지금 a, 지금 b, 24시간 전 a, 24시간 전 b]. 1디바인은 300 → 200엑잘
+    [0, 1, 1000, 300000, 1000, 200000],
+    [2, 0, 100, 200, 100, 200], // 디바인 값은 같아도 엑잘로는 400 → 600
+    [2, 1, 100, 1, 100, 99999], // 거래가 작은 시장은 무시
+    [3, 1, 100, 40000, 100, 80000],
+    [4, 1, 5, 500000, 5, 50000], // 5개만 거래
+    [5, 1, 100, 90000, 0, 0], // 24시간 전 거래 없음
+  ]
+  const m = P.movers(
+    P.itemList({
+      items,
+      pairs: rows.flatMap((r) => r.slice(0, 4)),
+      before: rows.flatMap((r) => r.slice(4)),
+    }),
+  )
+  const flat = (list) => list.map((x) => [x.item.id, x.before, x.now, x.change])
+  assert.deepEqual(flat(m.up), [
+    [P.DIVINE, 200, 300, 0.5],
+    ['up', 400, 600, 0.5],
+  ])
+  assert.deepEqual(flat(m.down), [['down', 800, 400, -0.5]])
+  // 예전에 저장된 시세에는 24시간 전 값이 없음
+  assert.deepEqual(P.movers(list), { up: [], down: [] })
+})
+
+test('단어 앞 글자를 이어 쓴 말로도 찾고, 그대로 들어 있는 말이 먼저', () => {
+  const items = ['빛의 징조', '좌측 소멸의 징조', '소멸의 오브', '완벽한 쥬얼러 오브'].map(
+    (name) => ({
+      id: name,
+      name,
+      english: '',
+      deals: [],
+    }),
+  )
+  const names = (q) => P.search(items, q).map((i) => i.name)
+  assert.deepEqual(names('빛징'), ['빛의 징조'])
+  assert.deepEqual(names('소멸징'), ['좌측 소멸의 징조'])
+  assert.deepEqual(names('완쥬'), ['완벽한 쥬얼러 오브'])
+  assert.deepEqual(names('소멸'), ['좌측 소멸의 징조', '소멸의 오브'])
+  assert.deepEqual(names('징빛'), [])
 })
