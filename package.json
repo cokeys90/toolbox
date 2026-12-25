@@ -13,7 +13,7 @@
     "new:ext": "node kit/scripts/new-extension.mjs",
     "check": "node kit/scripts/check.mjs && tsc -p web && eslint .",
     "lint": "eslint .",
-    "test": "node --test \"kit/**/*.test.mjs\"",
+    "test": "node --test \"kit/**/*.test.mjs\" \"web/**/*.test.mjs\"",
     "verify": "npm run check && npm test && npm run build:strict && node kit/scripts/verify-dist.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

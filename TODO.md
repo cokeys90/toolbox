@@ -7,7 +7,6 @@
 
 ## 지금 할 일
 
-- [ ] [poe2] `web/poe2/` 화면 만들기: 접속자 수, 화폐 검색, 추이
 - [ ] [poe2] 게임에서 실제 비율을 확인하고 교환 추천 기준 정하기
 - [ ] [subs-organizer] 스토어 등록 정보의 홈페이지·지원·개인정보처리방침 주소와 상세 설명을 toolbox.cokeys90.dev로 고치기 (`store/subs-organizer/listing.md` 참고)
 - [ ] [subs-organizer] 배포 탭 공개 범위 확인 → 상세 1

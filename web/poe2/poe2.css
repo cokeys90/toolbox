@@ -1,0 +1,41 @@
+/* 흰 배경에 검정 글자, 강조색은 지금 시세 하나에만 씀. 공용 토큰 이름은 그대로 두고 값만 바꿈.
+   html:root 는 tokens.css 의 :root 보다 우선하게 하려고 씀 (CSS 파일 순서와 무관) */
+html:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --line: #e4e6ea;
+  --fg: #14171c;
+  --muted: #5a626d;
+  --faint: #6f7782;
+  --brand: #c2410c;
+  --brand-soft: #fdf0e9;
+}
+/* 비교 그래프에서 배경으로 깔리는 나머지 시즌 */
+.stroke-context {
+  stroke: #b4bac3;
+}
+
+/* 24시간 변화: 상승 초록, 하락 파랑 */
+.text-up {
+  color: #15803d;
+}
+.text-down {
+  color: #1d4ed8;
+}
+
+/* 이번 시즌 선이 왼쪽부터 그려짐. 큰 칸이 자리 잡은 뒤에 시작해 움직임이 겹치지 않게 함 */
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 0.4s ease-out 0.2s backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw {
+    animation: none;
+  }
+}

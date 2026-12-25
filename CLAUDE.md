@@ -48,7 +48,7 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 
 - `npm run dev` — 개발 서버 (`web/` React 페이지 + `site/` 정적 파일)
 - `npm run check` — JS 문법 + manifest 규칙 + `tsc -p web` + `eslint .`
-- `npm test` — `kit/**/*.test.mjs` (`node --test`)
+- `npm test` — `kit/`·`web/` 의 `*.test.mjs` (`node --test`)
 - `npm run verify` — check + test + `build:strict` + `verify-dist.mjs`(필수 페이지·자리표시자·CSP 위반·깨진 참조). push 전과 CI에서 이것 하나로 판정
 - 린트·포맷: ESLint(flat config, `web/`·`vite.config.ts` 대상) + Prettier. 커밋 때 lint-staged가 `eslint --fix`·`prettier --write` 실행
 - TypeScript는 6.0에 둔다. 7(네이티브)은 typescript-eslint가 아직 지원하지 않음 (peer `<6.1`)
@@ -80,15 +80,23 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 - 공유 미리보기(OG 태그)는 `vite.config.ts` 가 `<title>`·description 으로 넣는다. 이미지는 `site/og.png` 하나를 같이 쓴다
 - SPA 라우터를 쓰지 않는다. 페이지마다 `web/<id>/index.html` 진입점 (도구·확장이 같은 `/<id>/` 경로 공간을 쓰므로)
 - 색·글꼴 값은 `site/assets/tokens.css` 하나에만 둔다. 새 색은 거기에 변수를 만들고 `styles.css` 의 `@theme inline` 에 이름을 붙인다
-- CSP가 `'self'` 만 허용 → 인라인 `<script>`, HTML `style=""` 속성, 외부 폰트·CDN 금지 (React `style={{}}` 도 쓰지 말고 Tailwind 클래스로)
+- CSP가 `'self'` 만 허용 (예외: `connect-src` 에 PoE2 시세용 `firestore.googleapis.com`) → 인라인 `<script>`, HTML `style=""` 속성, 외부 폰트·CDN 금지 (React `style={{}}` 도 쓰지 말고 Tailwind 클래스로)
+- 배포물에 들어가는 오픈소스를 추가·교체하면 `site/licenses.txt` 에 저작권 문구를 넣는다
+- 다른 사이트로 가는 링크는 항상 새 창으로 연다. React는 `Layout.tsx` 의 `Link`, 정적 HTML은 `target="_blank" rel="noopener"`. 빠지면 `verify-dist.mjs` 가 잡는다
 - 링크는 절대 경로 (`/assets/site.css`, `/<id>/privacy.html`)
 - 정적 페이지의 `{{PLACEHOLDER}}` 는 `kit/scripts/build-site.mjs` 가, React 페이지는 `release.config.json` 을 직접 import 해서 쓴다
 - 캐시: `/assets/*-*.(js|css)` (Vite 해시 파일)는 1년 `immutable`. 그래서 `site/assets/` 의 해시 없는 파일 이름에 `-` 를 넣지 않는다 (바꿔도 1년 동안 옛 파일이 쓰임)
 - 캐시: Firebase headers는 요청 경로로 매칭한다. `**/*.html` 만으로는 `/`, `/<id>/` 요청에 안 걸리므로 `firebase.json` 에 디렉터리 경로 규칙을 따로 둔다
 
-## PoE2 도구 (`web/poe2/`, 만드는 중)
+## PoE2 도구 (`web/poe2/`)
 
-- 기능: 스팀 접속자 수, 화폐 시세 검색, 대표 화폐 추이, 가장 싼 교환 경로 추천. 기존 poe2-search 저장소와 poe2.cokeys90.dev는 참고하지 않는다. 화면이 완성되면 `release.config.json` 의 `tools.poe2` 에서 `url` 을 지우고 이름·요약을 바꾼다
+- 기능: 스팀 접속자 수, 화폐 시세 검색, 대표 화폐 추이, 가장 싼 교환 경로 추천(아직 없음). 기존 poe2-search 저장소와 poe2.cokeys90.dev는 참고하지 않는다
+- 파일: `prices.ts`(계산, 테스트 있음), `store.ts`(Firestore REST 읽기, 브라우저에 10분 저장), `TrendChart.tsx`·`SeasonCompare.tsx`(SVG 그래프), `poe2.css`(색 토큰)
+- 디자인: 상자 없이 숫자와 선만(Tremor 배치 참고, 코드는 가져오지 않음). 대표 화폐 칸을 누르면 제자리에서 2×2로 커지고 나머지가 밀려난다(`slideTiles`: 배치를 한 번에 바꾸고 transform·opacity 로만 움직임. View Transitions는 크기를 매 프레임 다시 계산해 버벅거려 쓰지 않음). 처음에는 디바인이 펼쳐져 있어 3초 안에 읽힌다. 등락은 전일이 아니라 24시간 전과 비교하고 차이(엑잘)와 %를 같이 쓴다. 상승 초록, 하락 파랑. 강조색(`--brand`)은 이번 시즌 선과 링크에만 쓰고, 비교 시즌은 검정, 나머지 시즌은 회색
+- 칸 순서는 끌어서 바꾸고 `localStorage` `poe2:order` 에만 저장한다(`order.ts`, `slide.ts`). 펼친 칸(`open`)과 순서(`order`)는 따로 관리해 펼쳐도 순서가 바뀌지 않는다
+- 화폐 아이콘은 `Icon.tsx` 에 직접 그린 SVG만 쓴다. 게임 이미지는 GGG 약관상 서면 승인 없이 복제·변형할 수 없어, 필터를 씌우거나 따라 그린 것도 넣지 않는다
+- 검색 줄임말은 `aliases.ts` 에만 넣고 화면에는 보이지 않는다. 이름에 이미 들어 있는 말은 넣지 않는다
+- 같은 화폐도 엑잘티드·디바인·카오스 시장마다 값이 다르다(10% 넘게 차이 나기도 함). 하나로 합치지 말고 시장별 실제 비율을 보여 준다. 추이는 엑잘티드 시장 값
 - 흐름: GitHub 예약 작업(`poe2-collect.yml`, 20분마다) → `kit/poe2/collect.mjs` → Firestore → 화면은 Firestore만 읽는다. 브라우저에서 GGG·스팀을 직접 부르지 않는다 (CORS 불가, 호출 수도 늘어남)
 - 시세 출처는 GGG 공식 Currency Exchange API(1시간 묶음, 진행 중인 시간은 없음). 화면에 기준 시각과 "GGG와 무관한 제품" 문구를 반드시 표시한다
 - 저장 위치: `poe2/current`(최신 시세 `market`, 접속자, 수집 상태 `state`), `poe2/current/seasons/<시즌>`(추이 `trend`). `market`·`trend`·`state` 는 JSON 문자열이라 읽기 1번으로 끝난다. 형식은 `digest.mjs` 의 `buildMarket`·`emptyTrend`
@@ -96,6 +104,7 @@ vite.config.ts           web/*/index.html 자동 진입점, publicDir = site/
 - 규칙은 `firestore.rules` 가 원본이지만 자동 배포되지 않는다. 고치면 Firebase 콘솔에 직접 게시한다
 - 시험: `npm test`, 키 없이 실제 데이터로 돌리기 `node kit/poe2/collect.mjs --dry <저장소 밖 폴더> --from 2026-12-12T00:00Z`
 - GitHub는 60일간 활동이 없는 저장소의 예약 작업을 끈다. 다시 켜면 밀린 시간을 이어서 채운다
+- 지난 시즌 비교는 `site/poe2/history.json`(Firestore 아님). 새 시즌이 시작되면 `kit/poe2/history.mjs` 의 `SEASONS` 에 한 줄 추가하고 `node kit/poe2/history.mjs` 를 한 번 실행한다(약 3분)
 - 저장 키(localStorage)에는 `poe2:` 접두어를 붙인다
 
 ## 확장 프로그램 (`extensions/<id>/`)

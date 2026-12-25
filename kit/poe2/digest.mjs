@@ -68,6 +68,14 @@ export function priceInExalted(pairs, id) {
 }
 const round = (n) => Number(n.toPrecision(5))
 
+/** 가운데 값. 비어 있으면 null */
+export function median(values) {
+  if (!values.length) return null
+  const s = [...values].sort((a, b) => a - b)
+  const mid = s.length >> 1
+  return round(s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2)
+}
+
 export const emptyTrend = () => ({ ids: TREND_IDS, hours: [], prices: TREND_IDS.map(() => []) })
 
 /** 추이에 한 시간을 덧붙임. 이미 들어간 시간이면 그대로 둠(재실행해도 안전) */
@@ -78,13 +86,14 @@ export function appendTrend(trend, hour, pairs) {
   trend.ids.forEach((id, i) => trend.prices[i].push(priceInExalted(pairs, id)))
 }
 
-/** 최신 시세 전체. 쌍은 품목 번호로 줄여 평평한 배열 [a, b, a 거래량, b 거래량, ...] */
+/** 최신 시세 전체. items 는 [id, 한글, 영어]. 쌍은 품목 번호로 줄여 평평한 배열 [a, b, a 거래량, b 거래량, ...] */
 export function buildMarket(pairs, names) {
   const index = new Map()
   const at = (id) => index.get(id) ?? (index.set(id, index.size), index.size - 1)
   const flat = pairs.flatMap(([a, b, x, y]) => [at(a), at(b), x, y])
-  return {
-    items: [...index.keys()].map((id) => [id, names[id] ?? id.split('/').pop()]),
-    pairs: flat,
-  }
+  const items = [...index.keys()].map((id) => {
+    const [ko = id.split('/').pop(), en = ko] = names[id] ?? []
+    return [id, ko, en]
+  })
+  return { items, pairs: flat }
 }

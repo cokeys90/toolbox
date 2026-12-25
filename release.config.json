@@ -10,10 +10,9 @@
   "domain": "toolbox.cokeys90.dev",
   "tools": {
     "poe2": {
-      "name": "PoE2 경로석·서판 검색기",
-      "summary": "Path of Exile 2 경로석과 서판 옵션을 고르면, 게임 검색창에 그대로 붙여넣을 정규식 검색어를 만들어 줘요.",
+      "name": "PoE2 화폐 시세",
+      "summary": "Path of Exile 2 화폐를 검색해 엑잘티드, 디바인, 카오스로 얼마인지 보고, 시즌 추이와 스팀 접속자 수까지 확인해요.",
       "category": "게임",
-      "url": "https://poe2.cokeys90.dev",
       "cover": "cover.svg"
     }
   },

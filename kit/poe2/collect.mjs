@@ -16,7 +16,9 @@ import * as D from './digest.mjs'
 const CX = 'https://web.poecdn.com/api/currency-exchange/poe2/'
 const STEAM =
   'https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=2694490'
-const NAMES = 'https://repoe-fork.github.io/poe2/Korean/base_items.min.json'
+const NAMES = ['Korean/', ''].map(
+  (lang) => `https://repoe-fork.github.io/poe2/${lang}base_items.min.json`,
+)
 const HOUR = 3600
 // 오래 멈췄다 다시 돌 때 실행 시간 제한에 걸리지 않게 나눠 받음. 나머지는 다음 실행이 이어서 받음
 const MAX_HOURS = 500
@@ -128,13 +130,16 @@ for (const [id, s] of Object.entries(seasons))
 
 const current = { state: JSON.stringify(state) }
 if (latest) {
-  let names = Object.fromEntries(market?.items ?? [])
-  if (latest.pairs.some(([a, b]) => !names[a] || !names[b])) {
+  // id → [한글, 영어]
+  let names = Object.fromEntries((market?.items ?? []).map(([id, ...both]) => [id, both]))
+  if (latest.pairs.some(([a, b]) => !names[a]?.[1] || !names[b]?.[1])) {
     try {
-      const all = await getJSON(NAMES)
-      names = Object.fromEntries(Object.entries(all).map(([id, v]) => [D.shortId(id), v.name]))
+      const [ko, en] = await Promise.all(NAMES.map((url) => getJSON(url)))
+      names = Object.fromEntries(
+        Object.entries(en).map(([id, v]) => [D.shortId(id), [ko[id]?.name ?? v.name, v.name]]),
+      )
     } catch (e) {
-      console.warn(`⚠ 한국어 이름을 못 받아 저장된 이름만 씀: ${e.message}`)
+      console.warn(`⚠ 품목 이름을 못 받아 저장된 이름만 씀: ${e.message}`)
     }
   }
   current.league = state.league
